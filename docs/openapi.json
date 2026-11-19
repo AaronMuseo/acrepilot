@@ -1582,6 +1582,55 @@
                       ]
                     }
                   },
+                  "waterResourceIds": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "pumpingCost": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "amountText": {
+                            "type": "string",
+                            "pattern": "^\\d{1,10}(\\.\\d{1,2})?$"
+                          },
+                          "amountMinor": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 999999999999
+                          },
+                          "currency": {
+                            "type": "string",
+                            "const": "KES"
+                          },
+                          "basis": {
+                            "type": "string",
+                            "enum": [
+                              "pumpHour",
+                              "pumpSession",
+                              "monthly"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "amountText",
+                          "amountMinor",
+                          "currency",
+                          "basis"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "irrigatedAreaM2": {
                     "anyOf": [
                       {
@@ -1625,6 +1674,226 @@
                   "irrigatedAreaM2",
                   "plotAreaM2",
                   "notes",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "machinery"
+                  },
+                  "farmId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "access": {
+                    "type": "string",
+                    "enum": [
+                      "unknown",
+                      "owned",
+                      "hired",
+                      "shared"
+                    ]
+                  },
+                  "availability": {
+                    "type": "string",
+                    "enum": [
+                      "unknown",
+                      "available",
+                      "unavailable",
+                      "seasonal"
+                    ]
+                  },
+                  "attachments": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "transportNotes": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "plotIds": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "source": {
+                    "type": "string",
+                    "const": "self_reported"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "farmId",
+                  "name",
+                  "access",
+                  "availability",
+                  "attachments",
+                  "transportNotes",
+                  "notes",
+                  "plotIds",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "labour"
+                  },
+                  "farmId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "availability": {
+                    "type": "string",
+                    "enum": [
+                      "unknown",
+                      "available",
+                      "unavailable",
+                      "seasonal"
+                    ]
+                  },
+                  "workerCount": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "skills": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "plotIds": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "source": {
+                    "type": "string",
+                    "const": "self_reported"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "farmId",
+                  "name",
+                  "availability",
+                  "workerCount",
+                  "skills",
+                  "notes",
+                  "plotIds",
+                  "source"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "infrastructure"
+                  },
+                  "farmId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "facilityType": {
+                    "type": "string",
+                    "enum": [
+                      "unknown",
+                      "electricity",
+                      "greenhouse",
+                      "fencing",
+                      "generalStorage",
+                      "other"
+                    ]
+                  },
+                  "availability": {
+                    "type": "string",
+                    "enum": [
+                      "unknown",
+                      "available",
+                      "unavailable",
+                      "limited"
+                    ]
+                  },
+                  "accessNotes": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "notes": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "plotIds": {
+                    "maxItems": 100,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    }
+                  },
+                  "source": {
+                    "type": "string",
+                    "const": "self_reported"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "farmId",
+                  "name",
+                  "facilityType",
+                  "availability",
+                  "accessNotes",
+                  "notes",
+                  "plotIds",
                   "source"
                 ],
                 "additionalProperties": false
@@ -2536,6 +2805,55 @@
                             ]
                           }
                         },
+                        "waterResourceIds": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "pumpingCost": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "amountText": {
+                                  "type": "string",
+                                  "pattern": "^\\d{1,10}(\\.\\d{1,2})?$"
+                                },
+                                "amountMinor": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 999999999999
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "const": "KES"
+                                },
+                                "basis": {
+                                  "type": "string",
+                                  "enum": [
+                                    "pumpHour",
+                                    "pumpSession",
+                                    "monthly"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "amountText",
+                                "amountMinor",
+                                "currency",
+                                "basis"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "irrigatedAreaM2": {
                           "anyOf": [
                             {
@@ -2579,6 +2897,226 @@
                         "irrigatedAreaM2",
                         "plotAreaM2",
                         "notes",
+                        "source"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "machinery"
+                        },
+                        "farmId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "access": {
+                          "type": "string",
+                          "enum": [
+                            "unknown",
+                            "owned",
+                            "hired",
+                            "shared"
+                          ]
+                        },
+                        "availability": {
+                          "type": "string",
+                          "enum": [
+                            "unknown",
+                            "available",
+                            "unavailable",
+                            "seasonal"
+                          ]
+                        },
+                        "attachments": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "transportNotes": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "notes": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "plotIds": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "source": {
+                          "type": "string",
+                          "const": "self_reported"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "farmId",
+                        "name",
+                        "access",
+                        "availability",
+                        "attachments",
+                        "transportNotes",
+                        "notes",
+                        "plotIds",
+                        "source"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "labour"
+                        },
+                        "farmId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "availability": {
+                          "type": "string",
+                          "enum": [
+                            "unknown",
+                            "available",
+                            "unavailable",
+                            "seasonal"
+                          ]
+                        },
+                        "workerCount": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "skills": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "notes": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "plotIds": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "source": {
+                          "type": "string",
+                          "const": "self_reported"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "farmId",
+                        "name",
+                        "availability",
+                        "workerCount",
+                        "skills",
+                        "notes",
+                        "plotIds",
+                        "source"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "infrastructure"
+                        },
+                        "farmId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "facilityType": {
+                          "type": "string",
+                          "enum": [
+                            "unknown",
+                            "electricity",
+                            "greenhouse",
+                            "fencing",
+                            "generalStorage",
+                            "other"
+                          ]
+                        },
+                        "availability": {
+                          "type": "string",
+                          "enum": [
+                            "unknown",
+                            "available",
+                            "unavailable",
+                            "limited"
+                          ]
+                        },
+                        "accessNotes": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "notes": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "plotIds": {
+                          "maxItems": 100,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          }
+                        },
+                        "source": {
+                          "type": "string",
+                          "const": "self_reported"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "farmId",
+                        "name",
+                        "facilityType",
+                        "availability",
+                        "accessNotes",
+                        "notes",
+                        "plotIds",
                         "source"
                       ],
                       "additionalProperties": false
@@ -3487,6 +4025,55 @@
                   ]
                 }
               },
+              "waterResourceIds": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                }
+              },
+              "pumpingCost": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "amountText": {
+                        "type": "string",
+                        "pattern": "^\\d{1,10}(\\.\\d{1,2})?$"
+                      },
+                      "amountMinor": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 999999999999
+                      },
+                      "currency": {
+                        "type": "string",
+                        "const": "KES"
+                      },
+                      "basis": {
+                        "type": "string",
+                        "enum": [
+                          "pumpHour",
+                          "pumpSession",
+                          "monthly"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "amountText",
+                      "amountMinor",
+                      "currency",
+                      "basis"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "irrigatedAreaM2": {
                 "anyOf": [
                   {
@@ -3530,6 +4117,226 @@
               "irrigatedAreaM2",
               "plotAreaM2",
               "notes",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "machinery"
+              },
+              "farmId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "access": {
+                "type": "string",
+                "enum": [
+                  "unknown",
+                  "owned",
+                  "hired",
+                  "shared"
+                ]
+              },
+              "availability": {
+                "type": "string",
+                "enum": [
+                  "unknown",
+                  "available",
+                  "unavailable",
+                  "seasonal"
+                ]
+              },
+              "attachments": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "transportNotes": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "plotIds": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                }
+              },
+              "source": {
+                "type": "string",
+                "const": "self_reported"
+              }
+            },
+            "required": [
+              "kind",
+              "farmId",
+              "name",
+              "access",
+              "availability",
+              "attachments",
+              "transportNotes",
+              "notes",
+              "plotIds",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "labour"
+              },
+              "farmId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "availability": {
+                "type": "string",
+                "enum": [
+                  "unknown",
+                  "available",
+                  "unavailable",
+                  "seasonal"
+                ]
+              },
+              "workerCount": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "skills": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "plotIds": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                }
+              },
+              "source": {
+                "type": "string",
+                "const": "self_reported"
+              }
+            },
+            "required": [
+              "kind",
+              "farmId",
+              "name",
+              "availability",
+              "workerCount",
+              "skills",
+              "notes",
+              "plotIds",
+              "source"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "infrastructure"
+              },
+              "farmId": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "facilityType": {
+                "type": "string",
+                "enum": [
+                  "unknown",
+                  "electricity",
+                  "greenhouse",
+                  "fencing",
+                  "generalStorage",
+                  "other"
+                ]
+              },
+              "availability": {
+                "type": "string",
+                "enum": [
+                  "unknown",
+                  "available",
+                  "unavailable",
+                  "limited"
+                ]
+              },
+              "accessNotes": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "notes": {
+                "type": "string",
+                "maxLength": 500
+              },
+              "plotIds": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                }
+              },
+              "source": {
+                "type": "string",
+                "const": "self_reported"
+              }
+            },
+            "required": [
+              "kind",
+              "farmId",
+              "name",
+              "facilityType",
+              "availability",
+              "accessNotes",
+              "notes",
+              "plotIds",
               "source"
             ],
             "additionalProperties": false

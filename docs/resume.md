@@ -54,3 +54,57 @@ Aaron reports “it works perfect” after scanning the new QR and reopening Exp
 
 ## Irrigation slice — 2026-10-21
 Irrigation methods/coverage now live under Farm > selected plot > Irrigation. Dated immutable records distinguish unknown/no irrigation/known methods, optional measured coverage and notes. Plot area when saved is retained; future revisions never rewrite the percentage. 55 tests/typecheck/OpenAPI and native exports pass; real-component browser checks with fake state passed, native phone check pending. API session 44963 and clean Metro session 69063 at verified 192.168.1.8. Fully close/reopen Expo Go; no live schema hot-refresh assumed safe. Next work: pumping costs and remaining P2 resources; sign-in deferred and all accepted requirements retained.
+
+## Pumping estimates and area repair — 2026-11-11
+- [x] Optional KES pumping-rate estimates per hour, session or month, retained with dated irrigation snapshots. Blank means unknown; zero means no charge. Original amount text and exact minor units are retained. No usage estimate or expense is posted.
+- [x] Compatible with older records/drafts; validation rejects invalid precision, mismatched money values and costs on unknown/no-irrigation observations. Restart/lost-acknowledgement retry integration coverage added.
+- [x] Repaired regressed farm-only area editor: plot routing, current theme styles and distinct farm-area component key (save/cancel previously could retain a stale form).
+- [x] Browser component preview: rate validation, draft cancel/reopen, save/history; dark form at 390px; plot-area save and farm-area save/cancel. Native keyboard, date picker and device persistence are not established by these checks.
+- [ ] iPhone full Expo Go close/reopen, pumping-rate save, offline restart and reconnect acceptance.
+- [ ] Actual pumping usage, expense allocation, irrigation/resource links and remaining P2 requirements remain open. Sign-in remains deferred. No new credentials or verified external data are needed for this manual estimate.
+Preview: exp://192.168.1.6:8081; fixture API http://192.168.1.6:3000. Full Expo Go reload required after shared contracts/translations changes. Aaron handles committing/pushing. Next small slice: irrigation-to-shared-resource links; preserve all R01–R16 requirements.
+
+## Irrigation resource links — 2026-11-11
+- [x] Optional explicit links to same-farm shared water sources/storage on known-method irrigation records. Empty/absent means not recorded; no automatic resource plot-link, volume, availability or safety inference.
+- [x] Immutable record IDs preserve links through resource renaming. History explicitly shows current names; unavailable IDs remain visible. Older records/drafts remain compatible. Stale draft selections can be unchecked before saving.
+- [x] Local/API validation rejects missing, wrong-kind, other-farm, other-owner and duplicate links. Restart/lost-acknowledgement retry and rename coverage included; typecheck and all 57 tests pass. OpenAPI and Android/iOS exports pass.
+- [x] Browser component preview (fake repository): empty guidance, source/storage creation, select/deselect both links, Cancel/reopen, save and history checked at 390px. Evidence .local/irrigation-links-ui.png. This does not establish native keyboard or device persistence.
+- [ ] Phone full Expo Go close/reopen, select source/storage in Farm → Irrigation, save/history, offline restart/reconnect acceptance.
+Remaining P2 machinery/labour/infrastructure, land lifecycle and full usage/expense allocation remain open. Sign-in remains deferred; all accepted R01–R16 requirements retained. No external credentials or verified data needed for these self-reported links.
+Preview restarted at exp://192.168.1.6:8081 with clean cache and fixture API at port 3000. Next candidate slice: basic farm machinery availability; consult full spec before implementation. Aaron handles commits/pushes.
+
+## Basic machinery access — 2026-11-11
+- [x] Farm-wide equipment add/edit: name, owned/hired/shared/unknown access, available/unavailable/seasonal/unknown availability, optional attachments, transport notes, general notes and explicit multi-plot links.
+- [x] Durable drafts, offline outbox/retry and explicit conflict recovery. API enforces ownership, immutable farm and same-farm plot links; availability is self-reported, not a booking or suitability assessment.
+- [x] Typecheck, 59 tests, OpenAPI and Android/iOS exports pass. Tests cover SQLite restart/lost acknowledgement, concurrent edits and conflict audit, invalid fields/plot links and cross-account/farm rejection.
+- [x] Rendered browser component preview with fake repository: empty-name error, Shared/Seasonal choices, attachments and plot link, Cancel/reopen draft, save, edit availability to Available, save/close, dark-mode Cancel and 390px layout checked. Evidence .local/machinery-ui.png.
+- [ ] Phone full Expo Go close/reopen; Farm → Machinery & equipment → Add equipment, edit/save, keyboard and offline restart/reconnect acceptance.
+- [ ] Machinery hire/operating costs, labour/budget, infrastructure and other accepted P2 requirements remain open. Sign-in remains deferred; all R01–R16 preserved. No credentials or external data needed for these self-reported records.
+Clean Expo and fixture API restarted at 192.168.1.6 (8081/3000). Full reload required for new shared record schema; do not infer physical-device acceptance from exports/browser checks. Next candidate: basic labour availability, with rates/budget and complete finance controls retained in scope. Aaron handles commits/pushes.
+
+## Basic labour availability — 2026-11-14
+- [x] Farm-wide named labour teams: explicit unknown/available/unavailable/seasonal availability, optional whole-number worker count, skills/tasks, notes and same-farm plot links. Blank count means unknown; zero means no workers. No work-rate or booking inferred.
+- [x] Durable validated drafts, offline outbox/retry, immutable farm parent and explicit conflict recovery. Local/API validation rejects invalid counts, foreign plots/accounts and duplicate links.
+- [x] Typecheck and 61 tests pass, including restart/lost acknowledgement, null versus zero count, concurrent edit conflict recovery and ownership validation. OpenAPI and Android/iOS exports pass.
+- [x] Browser component preview at localhost:8095 (fake repository): empty-name and fractional-count errors, valid count, availability and plot choice, Cancel/reopen draft, save/close, edit/save and dark Cancel checked; light/dark 390px inspection. Evidence .local/labour-ui.png. Native keyboard/device storage not established by these checks.
+- [ ] iPhone full close/reopen and Farm → Labour & teams → Add labour team, save/edit, keyboard and offline restart/reconnect acceptance.
+- [ ] Labour rates, productive capacity/work-rate, planting budgets, machinery hire/operating costs, infrastructure and other accepted P2 requirements remain open. Sign-in remains deferred; all R01–R16 preserved. No credentials or external verified data needed for these self-reported records.
+Current WiFi verified 192.168.1.5. Updated ignored .env.local, restarted API (3000) and clean Expo (8081), QR refreshed. Next candidate: basic farm infrastructure and access constraints. Aaron handles commits/pushes; untracked tmp/ retained.
+
+## Basic infrastructure — 2026-11-20
+- [x] Farm-wide facilities: electricity, greenhouse, fencing, general storage, other/unknown; named records, unknown/available/unavailable/limited availability, access constraints, notes and optional same-farm plot links. General storage is distinct from water tanks; no capacity, safety or suitability inferred.
+- [x] Validated drafts, offline outbox/retry and explicit conflict recovery. API checks owner, immutable farm, valid fields and plot links.
+- [x] Typecheck, 63 tests, regenerated OpenAPI and Android/iOS exports pass. Tests cover restart/lost acknowledgement, concurrent edits/conflict audit, access notes, invalid categories/lengths, wrong farm/account and duplicate links.
+- [x] Browser component preview (fake repository) at localhost:8096: missing-name error, General storage/Limited/plot choices, access notes, Cancel/reopen draft, save/close, edit availability, dark Cancel and 390px layout inspected. Evidence .local/infrastructure-ui.jpg. This is not native-device acceptance.
+- [ ] iPhone full Expo Go close/reopen, facility add/edit, keyboard/scroll and offline restart/reconnect acceptance.
+- [ ] Maps, land split/merge/sale/inactive workflows, lease reminders, expanded lab/copy support, resource rates/costs/productive capacity and other P2 requirements remain open. Sign-in stays deferred; R01–R16 retained. No external credentials or verified data needed for this self-reported slice.
+Current verified WiFi 192.168.1.5; clean Expo 8081 and fixture API 3000 restarted. Full phone reload required after shared contract changes. Next: review remaining P2 land lifecycle and lease-reminder dependencies before selecting a slice. Aaron handles commits/pushes; tmp/ retained.
+
+## In-app lease reminders — 2026-11-20
+- [x] Home lists lease end dates within 30 days (inclusive), today and past dates across all farms/plots. It also surfaces unknown end dates and ambiguous same-day tenure records for review. Uses latest effective-date records, ignores future observations and superseded leases; newer owned/unknown tenure suppresses stale lease reminders.
+- [x] Open plot action selects its farm/plot before navigating to Farm; user opens Land tenure there. No automatic land status/task changes. Kenya calendar day refreshes on foreground and once per minute while mounted. No scheduled notifications, no dismiss state and no inference of legally current tenure.
+- [x] Typecheck and 65 tests pass; Android/iOS exports pass. Date tests cover 30/31-day boundary, expiry/today, leap day, unknown end, supersession, future records and ambiguous same-day observations.
+- [x] Browser component preview (fake repository): empty Home, saved upcoming lease, Home reminder, navigation from another selected plot back to reminder plot, light/dark phone-width layout inspected. Evidence .local/lease-reminders-ui.jpg. Native foreground/keyboard/device persistence checks remain pending.
+- [ ] Phone full reload, Home reminders and correct plot navigation; foreground across date change.
+- [ ] Scheduled phone notifications/preferences and harvest-beyond-lease acknowledgement remain pending; full lease-reminder requirement is not marked complete. Land split/merge/sale/inactive, maps, remaining fields/costs and P3–P8 remain open. Sign-in deferred and R01–R16 preserved. No credentials/verified external data needed for this derived in-app list.
+Clean Expo restarted at 192.168.1.5:8081; API remains on port 3000. Full Expo Go close/reopen required. Next: land lifecycle design/implementation or remaining condition-copy workflows; do not claim P2 complete. Aaron handles commits/pushes.

@@ -1,3 +1,6 @@
+import { infrastructureSchema, type InfrastructureData } from '../../../packages/contracts';
+import { labourSchema, type LabourData } from '../../../packages/contracts';
+import { machinerySchema, type MachineryData } from '../../../packages/contracts';
 import { reviseArea, todayInKenya } from '../../../packages/domain/land';
 import { irrigationSchema, type IrrigationData, waterSourceSchema, type WaterSourceData, waterStorageSchema, type WaterStorageData, plotConditionSchema, type PlotConditionData, tenureSchema, type TenureData, soilTestSchema, type SoilTestData, waterObservationSchema, type WaterObservationData, conditionSchema, type ConditionData, recordSchema, type Ack, type Operation, type RecordData, type ServerRecord } from '../../../packages/contracts';
 
@@ -200,6 +203,36 @@ export class Repository {
     const plots=this.plots(farmId);for(const selected of data.plotIds)if(!plots.some(r=>r.id===selected))throw new Error('PLOT_NOT_FOUND');
     return this.transaction(()=>{for(const selected of data.plotIds){const plot=plots.find(r=>r.id===selected)!;if(!this.get(selected))this.enqueue(selected,plot.data);}const recordId=id??this.uuid();this.enqueue(recordId,data);return recordId;});
   }
+  infrastructure(farmId:string){
+    return this.list().filter((r):r is LocalRecord & {data:InfrastructureData}=>!r.deleted&&r.data.kind==='infrastructure'&&r.data.farmId===farmId);
+  }
+  saveInfrastructure(farmId:string,values:Pick<InfrastructureData,'name'|'facilityType'|'availability'|'plotIds'|'notes'|'accessNotes'>,id?:string){
+    const farm=this.get(farmId);if(!farm||farm.deleted||farm.data.kind!=='farm')throw new Error('FARM_NOT_FOUND');
+    if(id){const old=this.get(id);if(!old||old.deleted||old.data.kind!=='infrastructure'||old.data.farmId!==farmId)throw new Error('RESOURCE_NOT_FOUND');}
+    const data=infrastructureSchema.parse({kind:'infrastructure',farmId,...values,source:'self_reported'});
+    const plots=this.plots(farmId);for(const selected of data.plotIds)if(!plots.some(r=>r.id===selected))throw new Error('PLOT_NOT_FOUND');
+    return this.transaction(()=>{for(const selected of data.plotIds){const plot=plots.find(r=>r.id===selected)!;if(!this.get(selected))this.enqueue(selected,plot.data);}const recordId=id??this.uuid();this.enqueue(recordId,data);return recordId;});
+  }
+  labour(farmId:string){
+    return this.list().filter((r):r is LocalRecord & {data:LabourData}=>!r.deleted&&r.data.kind==='labour'&&r.data.farmId===farmId);
+  }
+  saveLabour(farmId:string,values:Pick<LabourData,'name'|'availability'|'plotIds'|'notes'|'skills'|'workerCount'>,id?:string){
+    const farm=this.get(farmId);if(!farm||farm.deleted||farm.data.kind!=='farm')throw new Error('FARM_NOT_FOUND');
+    if(id){const old=this.get(id);if(!old||old.deleted||old.data.kind!=='labour'||old.data.farmId!==farmId)throw new Error('RESOURCE_NOT_FOUND');}
+    const data=labourSchema.parse({kind:'labour',farmId,...values,source:'self_reported'});
+    const plots=this.plots(farmId);for(const selected of data.plotIds)if(!plots.some(r=>r.id===selected))throw new Error('PLOT_NOT_FOUND');
+    return this.transaction(()=>{for(const selected of data.plotIds){const plot=plots.find(r=>r.id===selected)!;if(!this.get(selected))this.enqueue(selected,plot.data);}const recordId=id??this.uuid();this.enqueue(recordId,data);return recordId;});
+  }
+  machinery(farmId:string){
+    return this.list().filter((r):r is LocalRecord & {data:MachineryData}=>!r.deleted&&r.data.kind==='machinery'&&r.data.farmId===farmId);
+  }
+  saveMachinery(farmId:string,values:Pick<MachineryData,'name'|'access'|'availability'|'plotIds'|'notes'|'attachments'|'transportNotes'>,id?:string){
+    const farm=this.get(farmId);if(!farm||farm.deleted||farm.data.kind!=='farm')throw new Error('FARM_NOT_FOUND');
+    if(id){const old=this.get(id);if(!old||old.deleted||old.data.kind!=='machinery'||old.data.farmId!==farmId)throw new Error('RESOURCE_NOT_FOUND');}
+    const data=machinerySchema.parse({kind:'machinery',farmId,...values,source:'self_reported'});
+    const plots=this.plots(farmId);for(const selected of data.plotIds)if(!plots.some(r=>r.id===selected))throw new Error('PLOT_NOT_FOUND');
+    return this.transaction(()=>{for(const selected of data.plotIds){const plot=plots.find(r=>r.id===selected)!;if(!this.get(selected))this.enqueue(selected,plot.data);}const recordId=id??this.uuid();this.enqueue(recordId,data);return recordId;});
+  }
   waterSources(farmId:string){
     return this.list().filter((r):r is LocalRecord & {data:WaterSourceData}=>!r.deleted&&r.data.kind==='waterSource'&&r.data.farmId===farmId);
   }
@@ -213,10 +246,11 @@ export class Repository {
   irrigations(plotId:string){
     return this.list().filter((r):r is LocalRecord & {data:IrrigationData}=>!r.deleted&&r.data.kind==='irrigation'&&r.data.plotId===plotId).sort((a,b)=>b.data.observedDate.localeCompare(a.data.observedDate));
   }
-  recordIrrigation(farmId:string,plotId:string,values:Pick<IrrigationData,'observedDate'|'irrigationStatus'|'methods'|'irrigatedAreaM2'|'notes'>){
+  recordIrrigation(farmId:string,plotId:string,values:Pick<IrrigationData,'observedDate'|'irrigationStatus'|'methods'|'irrigatedAreaM2'|'notes'|'pumpingCost'|'waterResourceIds'>){
     const plot=this.plots(farmId).find(r=>r.id===plotId);if(!plot||plot.data.kind!=='plot')throw new Error('PLOT_NOT_FOUND');
     const data=irrigationSchema.parse({...values,kind:'irrigation',farmId,plotId,plotAreaM2:plot.data.areaM2,source:'self_reported'});
     if(data.observedDate>todayInKenya())throw new Error('OBSERVATION_DATE_INVALID');
+    for(const id of data.waterResourceIds??[]){const resource=this.get(id);if(!resource||resource.deleted||(resource.data.kind!=='waterSource'&&resource.data.kind!=='waterStorage')||resource.data.farmId!==farmId)throw new Error('IRRIGATION_RESOURCE_INVALID');}
     return this.transaction(()=>{if(!this.get(plotId))this.enqueue(plotId,plot.data);const id=this.uuid();this.enqueue(id,data);return id;});
   }
   pending() { return this.db.getAllSync<OutboxRow>('SELECT * FROM outbox ORDER BY sequence'); }

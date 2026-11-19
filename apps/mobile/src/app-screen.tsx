@@ -1,3 +1,4 @@
+import { LeaseReminders } from './lease-reminders';
 import { Button, Skeleton } from './ui';
 import { palettes, usePalette, space, type, line, radius, border, layout, feedback, type Colors } from './design-tokens';
 import { makeControls } from './control-styles';
@@ -83,6 +84,7 @@ export default function AppScreen({section}: {section: Section}) {
         <View style={styles.status}><Text style={styles.label}>{text(syncing ? 'syncing' : failed ? 'attention' : pending.length ? 'pending' : 'synced')}</Text></View>
         {section === 'farm' && <FarmManager />}
         {section === 'home' && <>
+          <LeaseReminders />
           <FarmPicker />
           {farm?.data.kind === 'farm' ? <View style={styles.card}><Text style={styles.heading}>{farm.data.name}</Text><Text style={styles.body}>{displayArea(farm.data.areaM2)}</Text>{button(text('manageFarm'), () => router.replace('/farm'), true)}</View> : button(text('addFarm'), () => router.replace('/farm'))}
         </>}

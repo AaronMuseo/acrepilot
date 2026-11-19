@@ -1,3 +1,4 @@
+import { pumpingCostSchema } from '../packages/contracts';
 import { todayInKenya } from '../packages/domain/land';
 import { parseKes, estimateLeaseCost, type LeaseCost } from '../packages/domain/lease-cost';
 import { calendarToLocalDate, localDateToCalendar } from '../packages/domain/calendar';
@@ -20,6 +21,79 @@ import { messages } from '../packages/translations';
 import { readPreferences, readFarmDraft, saveAreaUnit, saveDraftArea } from '../apps/mobile/src/preferences';
 import { storagePolicy } from '../apps/mobile/src/storage-policy';
 import type { Operation } from '../packages/contracts';
+
+test('infrastructure retains constraints through restart/retry and conflict resolution',async()=>{
+ const user=await account(),file=join(work,'infrastructure.db');let a=local(user.ownerId,file);const farm=a.repo.createFarm('Facilities',null),plot=a.repo.selectedPlot(farm)!.id;
+ const values={name:'North store',facilityType:'generalStorage' as const,availability:'unknown' as const,accessNotes:'Narrow gate',notes:'Confirm condition',plotIds:[plot]};const id=a.repo.saveInfrastructure(farm,values);
+ a.close();a=local(user.ownerId,file);await request('sync/push',{operations:a.repo.batch()},user.token);await new SyncEngine(a.repo,transport(user.token)).run();assert.equal(a.repo.pending().length,0);assert.equal(a.repo.infrastructure(farm)[0].data.accessNotes,'Narrow gate');assert.equal(a.repo.waterStorage(farm).length,0);
+ const b=local(user.ownerId);await new SyncEngine(b.repo,transport(user.token)).run();a.repo.saveInfrastructure(farm,{...values,availability:'available'},id);b.repo.saveInfrastructure(farm,{...values,availability:'limited',accessNotes:'Key required'},id);await new SyncEngine(a.repo,transport(user.token)).run();await new SyncEngine(b.repo,transport(user.token)).run();assert.ok(b.repo.pending()[0].failure);b.repo.resolve(id,'mine');await new SyncEngine(b.repo,transport(user.token)).run();assert.equal(b.repo.pending().length,0);assert.equal(b.repo.infrastructure(farm)[0].data.availability,'limited');assert.equal(b.repo.infrastructure(farm)[0].data.accessNotes,'Key required');assert.equal(b.repo.db.getAllSync('SELECT * FROM resolutions').length,1);a.close();b.close();
+});
+
+test('infrastructure enforces owned farm, valid categories and plot links',async()=>{
+ const user=await account(),stranger=await account(),phone=local(user.ownerId);const farm=phone.repo.createFarm('Farm',null),other=phone.repo.createFarm('Other',null),plot=phone.repo.selectedPlot(farm)!.id,foreign=phone.repo.selectedPlot(other)!.id;
+ const values={name:'Power',facilityType:'electricity' as const,availability:'unknown' as const,accessNotes:'',notes:'',plotIds:[plot]};const id=phone.repo.saveInfrastructure(farm,values);
+ assert.throws(()=>phone.repo.saveInfrastructure(farm,{...values,name:' '}));assert.throws(()=>phone.repo.saveInfrastructure(farm,{...values,plotIds:[foreign]}),/PLOT_NOT_FOUND/);assert.throws(()=>phone.repo.saveInfrastructure(farm,{...values,plotIds:[plot,plot]}));await new SyncEngine(phone.repo,transport(user.token)).run();const record=phone.repo.get(id)!;
+ const push=async(data:any,recordId:string=randomUUID(),baseVersion=0,token=user.token)=>request('sync/push',{operations:[{operationId:randomUUID(),deviceId:randomUUID(),recordId,baseVersion,data}]},token);
+ assert.equal((await push({...record.data,farmId:other,plotIds:[]},id,record.version)).body.acknowledgements[0].code,'PARENT_IMMUTABLE');assert.equal((await push({...record.data,plotIds:[foreign]})).body.acknowledgements[0].code,'PARENT_NOT_FOUND');assert.equal((await push(record.data,randomUUID(),0,stranger.token)).body.acknowledgements[0].code,'PARENT_NOT_FOUND');assert.equal((await push({...record.data,facilityType:'invented'})).status,400);assert.equal((await push({...record.data,accessNotes:'x'.repeat(501)})).status,400);phone.close();
+});
+
+test('labour preserves unknown and zero capacity through restart/retry and conflict recovery',async()=>{
+ const user=await account(),file=join(work,'labour.db');let a=local(user.ownerId,file);const farm=a.repo.createFarm('Labour',null),plot=a.repo.selectedPlot(farm)!.id;
+ const values={name:'Family team',availability:'unknown' as const,workerCount:null,skills:'Weeding',notes:'Confirm dates',plotIds:[plot]};const id=a.repo.saveLabour(farm,values);
+ a.close();a=local(user.ownerId,file);await request('sync/push',{operations:a.repo.batch()},user.token);await new SyncEngine(a.repo,transport(user.token)).run();assert.equal(a.repo.pending().length,0);assert.equal(a.repo.labour(farm)[0].data.workerCount,null);
+ const b=local(user.ownerId);await new SyncEngine(b.repo,transport(user.token)).run();a.repo.saveLabour(farm,{...values,workerCount:5},id);b.repo.saveLabour(farm,{...values,workerCount:0,availability:'unavailable'},id);await new SyncEngine(a.repo,transport(user.token)).run();await new SyncEngine(b.repo,transport(user.token)).run();assert.ok(b.repo.pending()[0].failure);b.repo.resolve(id,'mine');await new SyncEngine(b.repo,transport(user.token)).run();assert.equal(b.repo.pending().length,0);assert.equal(b.repo.labour(farm)[0].data.workerCount,0);assert.equal(b.repo.db.getAllSync('SELECT * FROM resolutions').length,1);a.close();b.close();
+});
+
+test('labour enforces worker counts, ownership and same-farm links',async()=>{
+ const user=await account(),stranger=await account(),phone=local(user.ownerId);const farm=phone.repo.createFarm('Farm',null),other=phone.repo.createFarm('Other',null),plot=phone.repo.selectedPlot(farm)!.id,foreign=phone.repo.selectedPlot(other)!.id;
+ const values={name:'Crew',availability:'seasonal' as const,workerCount:4,skills:'',notes:'',plotIds:[plot]};const id=phone.repo.saveLabour(farm,values);
+ for(const workerCount of [-1,1.5,100001,NaN])assert.throws(()=>phone.repo.saveLabour(farm,{...values,workerCount}));assert.throws(()=>phone.repo.saveLabour(farm,{...values,name:' '}));assert.throws(()=>phone.repo.saveLabour(farm,{...values,plotIds:[foreign]}),/PLOT_NOT_FOUND/);assert.throws(()=>phone.repo.saveLabour(farm,{...values,plotIds:[plot,plot]}));await new SyncEngine(phone.repo,transport(user.token)).run();const record=phone.repo.get(id)!;
+ const push=async(data:any,recordId:string=randomUUID(),baseVersion=0,token=user.token)=>request('sync/push',{operations:[{operationId:randomUUID(),deviceId:randomUUID(),recordId,baseVersion,data}]},token);
+ assert.equal((await push({...record.data,farmId:other,plotIds:[]},id,record.version)).body.acknowledgements[0].code,'PARENT_IMMUTABLE');assert.equal((await push({...record.data,plotIds:[foreign]})).body.acknowledgements[0].code,'PARENT_NOT_FOUND');assert.equal((await push(record.data,randomUUID(),0,stranger.token)).body.acknowledgements[0].code,'PARENT_NOT_FOUND');assert.equal((await push({...record.data,workerCount:1.5})).status,400);phone.close();
+});
+
+test('machinery retains access and plot links through restart/retry and conflict recovery',async()=>{
+ const user=await account(),file=join(work,'machinery.db');let a=local(user.ownerId,file);const farm=a.repo.createFarm('Equipment',null),plot=a.repo.selectedPlot(farm)!.id;
+ const values={name:'Tractor',access:'shared' as const,availability:'unknown' as const,attachments:'Plough',transportNotes:'Arrange delivery',notes:'Confirm before use',plotIds:[plot]};
+ const id=a.repo.saveMachinery(farm,values);a.close();a=local(user.ownerId,file);await request('sync/push',{operations:a.repo.batch()},user.token);await new SyncEngine(a.repo,transport(user.token)).run();assert.equal(a.repo.pending().length,0);assert.equal(a.repo.machinery(farm)[0].data.attachments,'Plough');
+ const b=local(user.ownerId);await new SyncEngine(b.repo,transport(user.token)).run();a.repo.saveMachinery(farm,{...values,availability:'available'},id);b.repo.saveMachinery(farm,{...values,availability:'unavailable'},id);await new SyncEngine(a.repo,transport(user.token)).run();await new SyncEngine(b.repo,transport(user.token)).run();assert.ok(b.repo.pending()[0].failure);b.repo.resolve(id,'mine');await new SyncEngine(b.repo,transport(user.token)).run();assert.equal(b.repo.pending().length,0);assert.equal(b.repo.machinery(farm)[0].data.availability,'unavailable');assert.equal(b.repo.db.getAllSync('SELECT * FROM resolutions').length,1);a.close();b.close();
+});
+
+test('machinery validates ownership, immutable farm, fields and plot links',async()=>{
+ const user=await account(),stranger=await account(),phone=local(user.ownerId);const farm=phone.repo.createFarm('Farm',null),other=phone.repo.createFarm('Other',null),plot=phone.repo.selectedPlot(farm)!.id,foreignPlot=phone.repo.selectedPlot(other)!.id;
+ const values={name:'Pump',access:'unknown' as const,availability:'unknown' as const,attachments:'',transportNotes:'',notes:'',plotIds:[plot]};const id=phone.repo.saveMachinery(farm,values);
+ assert.throws(()=>phone.repo.saveMachinery(farm,{...values,name:' '}));assert.throws(()=>phone.repo.saveMachinery(farm,{...values,plotIds:[foreignPlot]}),/PLOT_NOT_FOUND/);assert.throws(()=>phone.repo.saveMachinery(farm,{...values,plotIds:[plot,plot]}));
+ await new SyncEngine(phone.repo,transport(user.token)).run();const record=phone.repo.get(id)!;
+ const push=async(data:any,recordId:string=randomUUID(),baseVersion=0,token=user.token)=>request('sync/push',{operations:[{operationId:randomUUID(),deviceId:randomUUID(),recordId,baseVersion,data}]},token);
+ assert.equal((await push({...record.data,farmId:other,plotIds:[]},id,record.version)).body.acknowledgements[0].code,'PARENT_IMMUTABLE');assert.equal((await push({...record.data,plotIds:[foreignPlot]})).body.acknowledgements[0].code,'PARENT_NOT_FOUND');assert.equal((await push(record.data,randomUUID(),0,stranger.token)).body.acknowledgements[0].code,'PARENT_NOT_FOUND');assert.equal((await push({...record.data,availability:'invented'})).status,400);phone.close();
+});
+
+test('irrigation resource links survive retry and renaming and reject invalid parents',async()=>{
+ const user=await account(),stranger=await account();const file=join(work,'irrigation-links.db');let phone=local(user.ownerId,file);
+ const farm=phone.repo.createFarm('Links',null),plot=phone.repo.selectedPlot(farm)!.id,other=phone.repo.createFarm('Other',null);
+ const sourceValues={name:'Borehole',sourceType:'borehole' as const,reliability:'unknown' as const,plotIds:[],notes:'',shortageNotes:''};
+ const source=phone.repo.saveWaterSource(farm,sourceValues),tank=phone.repo.saveWaterStorage(farm,{name:'Tank',capacity:null,plotIds:[],notes:''}),foreign=phone.repo.saveWaterSource(other,sourceValues);
+ const base={observedDate:todayInKenya(),irrigationStatus:'known' as const,methods:['drip' as const],irrigatedAreaM2:null,notes:''};
+ const id=phone.repo.recordIrrigation(farm,plot,{...base,waterResourceIds:[source,tank]});
+ for(const ids of [[foreign],[plot],[randomUUID()],[source,source]])assert.throws(()=>phone.repo.recordIrrigation(farm,plot,{...base,waterResourceIds:ids}));
+ assert.throws(()=>phone.repo.recordIrrigation(farm,plot,{...base,irrigationStatus:'none',methods:[],irrigatedAreaM2:0,waterResourceIds:[source]}));
+ phone.close();phone=local(user.ownerId,file);await request('sync/push',{operations:phone.repo.batch()},user.token);await new SyncEngine(phone.repo,transport(user.token)).run();assert.equal(phone.repo.pending().length,0);
+ phone.repo.saveWaterSource(farm,{...sourceValues,name:'Renamed'},source);await new SyncEngine(phone.repo,transport(user.token)).run();const record=phone.repo.get(id)!;assert.ok(record.data.kind==='irrigation');assert.deepEqual(record.data.waterResourceIds,[source,tank]);
+ const push=async(ids:string[],token=user.token)=>request('sync/push',{operations:[{operationId:randomUUID(),deviceId:randomUUID(),recordId:randomUUID(),baseVersion:0,data:{...record.data,waterResourceIds:ids}}]},token);
+ for(const ids of [[foreign],[plot],[randomUUID()]])assert.equal((await push(ids)).body.acknowledgements[0].code,'PARENT_NOT_FOUND');
+ assert.equal((await push([source],stranger.token)).body.acknowledgements[0].code,'PARENT_NOT_FOUND');assert.equal((await push([source,source])).status,400);
+ assert.equal(phone.repo.irrigations(plot).length,1);phone.close();
+});
+
+test('pumping rate snapshots retain exact money through restart/retry without changing old records',async()=>{
+ const user=await account();const file=join(work,'pumping.db');let phone=local(user.ownerId,file);const farm=phone.repo.createFarm('Pumping',null),plot=phone.repo.selectedPlot(farm)!.id;
+ const base={observedDate:todayInKenya(),irrigationStatus:'known' as const,methods:['drip' as const],irrigatedAreaM2:null,notes:'Includes fuel'};
+ const old=phone.repo.recordIrrigation(farm,plot,base);const cost={amountText:'00125.50',amountMinor:12550,currency:'KES' as const,basis:'pumpHour' as const};const id=phone.repo.recordIrrigation(farm,plot,{...base,pumpingCost:cost});
+ phone.close();phone=local(user.ownerId,file);await request('sync/push',{operations:phone.repo.batch()},user.token);await new SyncEngine(phone.repo,transport(user.token)).run();assert.equal(phone.repo.pending().length,0);assert.deepEqual((phone.repo.get(id)!.data as any).pumpingCost,cost);assert.equal((phone.repo.get(old)!.data as any).pumpingCost,undefined);
+ assert.throws(()=>phone.repo.recordIrrigation(farm,plot,{...base,irrigationStatus:'none',methods:[],irrigatedAreaM2:0,pumpingCost:cost}));
+ const invalid={...cost,amountText:'1.001'};assert.equal(pumpingCostSchema.safeParse(invalid).success,false);assert.equal(pumpingCostSchema.safeParse({...cost,amountText:'bad'}).success,false);assert.equal(pumpingCostSchema.safeParse({...cost,amountMinor:1}).success,false);assert.equal(pumpingCostSchema.safeParse({...cost,amountText:'0',amountMinor:0}).success,true);
+ const reply=await request('sync/push',{operations:[{operationId:randomUUID(),deviceId:randomUUID(),recordId:randomUUID(),baseVersion:0,data:{...phone.repo.get(id)!.data,pumpingCost:invalid}}]},user.token);assert.equal(reply.status,400);phone.close();
+});
 
 test('irrigation snapshots retain coverage and plot area through restart, retry and land changes',async()=>{
  const user=await account();const file=join(work,'irrigation.db');let phone=local(user.ownerId,file);const farm=phone.repo.createFarm('Irrigation',10000);const plot=phone.repo.selectedPlot(farm)!.id;

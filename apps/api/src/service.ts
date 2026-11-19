@@ -140,6 +140,9 @@ export class SliceService {
       if (existing && existing.owner_id !== ownerId) ack = { operationId: op.operationId, status: 'invalid', code: 'NOT_FOUND' };
       else if ((existing?.version ?? 0) !== op.baseVersion || existing?.deleted) ack = { operationId: op.operationId, status: 'conflict', record: existing ? asRecord(existing) : undefined };
       else if (existing && existing.data.kind !== op.data.kind) ack = { operationId: op.operationId, status: 'invalid', code: 'TYPE_IMMUTABLE' };
+      else if (existing?.data.kind === 'infrastructure' && op.data.kind === 'infrastructure' && existing.data.farmId !== op.data.farmId) ack = {operationId:op.operationId,status:'invalid',code:'PARENT_IMMUTABLE'};
+      else if (existing?.data.kind === 'labour' && op.data.kind === 'labour' && existing.data.farmId !== op.data.farmId) ack = {operationId:op.operationId,status:'invalid',code:'PARENT_IMMUTABLE'};
+      else if (existing?.data.kind === 'machinery' && op.data.kind === 'machinery' && existing.data.farmId !== op.data.farmId) ack = {operationId:op.operationId,status:'invalid',code:'PARENT_IMMUTABLE'};
       else if (existing?.data.kind === 'waterSource' && op.data.kind === 'waterSource' && existing.data.farmId !== op.data.farmId) ack = {operationId:op.operationId,status:'invalid',code:'PARENT_IMMUTABLE'};
       else if (existing?.data.kind === 'waterStorage' && op.data.kind === 'waterStorage' && existing.data.farmId !== op.data.farmId) ack = {operationId:op.operationId,status:'invalid',code:'PARENT_IMMUTABLE'};
       else if (existing?.data.kind === 'plot' && op.data.kind === 'plot' && existing.data.farmId !== op.data.farmId) ack = {operationId: op.operationId, status: 'invalid', code: 'PARENT_IMMUTABLE'};
@@ -182,7 +185,8 @@ export class SliceService {
   }
   private async validParent(tx: Queryable, ownerId: string, op: Operation) {
     if (op.data.kind === 'farm') return true;
-    if(op.data.kind==='waterStorage'||op.data.kind==='waterSource'){for(const plotId of op.data.plotIds){const plot=(await tx.query("SELECT data FROM records WHERE id=$1 AND owner_id=$2 AND NOT deleted AND data->>'kind'='plot'",[plotId,ownerId])).rows[0];if(!plot||plot.data.farmId!==op.data.farmId)return false;}}
+    if(op.data.kind==='irrigation'){for(const id of op.data.waterResourceIds??[]){const resource=(await tx.query("SELECT data FROM records WHERE id=$1 AND owner_id=$2 AND NOT deleted AND data->>'kind' IN ('waterSource','waterStorage')",[id,ownerId])).rows[0];if(!resource||resource.data.farmId!==op.data.farmId)return false;}}
+    if(op.data.kind==='waterStorage'||op.data.kind==='waterSource'||op.data.kind==='machinery'||op.data.kind==='labour'||op.data.kind==='infrastructure'){for(const plotId of op.data.plotIds){const plot=(await tx.query("SELECT data FROM records WHERE id=$1 AND owner_id=$2 AND NOT deleted AND data->>'kind'='plot'",[plotId,ownerId])).rows[0];if(!plot||plot.data.farmId!==op.data.farmId)return false;}}
     if (op.data.kind === 'condition' || op.data.kind === 'waterObservation' || op.data.kind === 'soilTest' || op.data.kind === 'tenure' || op.data.kind === 'plotCondition' || op.data.kind === 'irrigation') {
       const plot = (await tx.query("SELECT data FROM records WHERE id=$1 AND owner_id=$2 AND NOT deleted AND data->>'kind'='plot'", [op.data.plotId, ownerId])).rows[0];
       if (!plot || plot.data.farmId !== op.data.farmId) return false;

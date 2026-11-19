@@ -151,3 +151,21 @@ Cleanup check: fully close/reopen Expo Go, open Farm, confirm Add/Edit actions, 
 Shared sources phone check: fully restart API and Expo after shared schema changes. In Farm, Add water source, leave type/reliability unknown if unsure, link two plots, add shortage notes, save and edit. Offline: edit, close/reopen Expo Go, confirm retained values/pending state, reconnect/retry and verify Synced. Check keyboard, dark/light, large text and VoiceOver. Source links must never claim measured irrigation coverage or safe water.
 
 Irrigation phone check: fully reopen Expo Go. Farm > selected plot > Irrigation > Record irrigation. Verify unknown default, known with no methods error, multiple selections, empty coverage unknown, excessive area rejection, valid save/history/percentage. Cancel and reopen must retain draft. Save offline, restart, reconnect and confirm synced; change plot area and ensure previous coverage retains old denominator. Check native date picker, keyboard and large text/VoiceOver. Do not infer these checks from browser fixtures.
+
+## Pumping-rate phone check (2026-11-11)
+Fully close and reopen Expo Go after the shared contract changes. Farm → selected plot → Irrigation → Record irrigation → Methods known: select a method, enter KES125.50 and a rate basis, save and verify the dated history. Check blank and zero values, invalid precision feedback, cancel/reopen draft, keyboard access to Save, then airplane mode save/restart/reconnect. Also confirm farm and plot area Save/Cancel close their forms. Browser checks do not satisfy these device checks.
+
+## Irrigation resource links (2026-11-11)
+Fully reopen Expo Go. Add a shared source and storage in Farm. In selected plot → Irrigation → Record irrigation → Methods known, select both resources and a method; Cancel/reopen should retain selections. Save should close the form and show both under Linked resources · current names. Rename a resource and confirm the label updates without changing the saved coverage. Check offline save/restart/reconnect on phone; this remains pending.
+
+## Machinery phone acceptance (2026-11-11)
+Fully reopen Expo Go. Farm → Machinery & equipment → Add equipment: confirm missing name error, enter Tractor, Shared/Seasonal, attachment, transport notes and plot link. Cancel/reopen should restore the draft. Save should close the form and show the summary. Edit availability and save. Repeat offline with app restart/reconnect; confirm one accepted update. Native keyboard/scroll/accessibility remains unverified by the desktop component preview.
+
+## Labour phone acceptance (2026-11-14)
+Fully close/reopen Expo Go with refreshed QR. Farm → Labour & teams → Add labour team: confirm missing-name and fractional-count errors, enter team/count/skills and select plot. Cancel/reopen retains draft. Save closes form; edit availability and save. Confirm blank displays Unknown, zero displays 0. Test offline save/restart/reconnect and keyboard reachability. Browser preview does not satisfy phone acceptance.
+
+## Infrastructure phone acceptance (2026-11-20)
+Fully reopen Expo Go. Farm → Infrastructure & facilities → Add facility: confirm required-name error, add a store/greenhouse/electricity entry, choose availability, link a plot and enter access constraints. Cancel/reopen retains draft; Save closes form. Edit availability/save and check the summary. Repeat offline with app restart/reconnect. Inspect keyboard/scroll/large text on the iPhone; desktop preview does not pass these checks.
+
+## In-app lease reminders (2026-11-20)
+Create a leased tenure ending within 30 days, then open Home. Confirm farm/plot/end date and Open plot navigation. Check today's/expired dates, unknown end and newer tenure superseding an older lease. With multiple records on the latest effective date, review guidance should appear. Reopen/foreground across a Kenya date boundary. No scheduled phone notification is expected in this slice.

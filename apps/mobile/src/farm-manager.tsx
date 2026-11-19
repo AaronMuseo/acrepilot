@@ -1,3 +1,6 @@
+import { InfrastructureManager } from './infrastructure-manager';
+import { LabourManager } from './labour-manager';
+import { MachineryManager } from './machinery-manager';
 import { WaterSourceManager } from './water-source-manager';
 import { Button } from './ui';
 import { usePalette, space, type, line, radius, border, type Colors } from './design-tokens';
@@ -46,7 +49,7 @@ export function FarmManager() {
       }, true)}
       {farm && button(text('changeArea'), () => {setAreaEditing(farm.id); setAdding(false); setEditing(null);}, true)}
     </View>
-    {areaEditing === farm?.id && <AreaEditor key={farm.id} farmId={farm.id} onClose={() => setAreaEditing(null)} />}
+    {areaEditing === farm?.id && <AreaEditor key={farm.id + ':area-editor'} farmId={farm.id} onClose={() => setAreaEditing(null)} />}
     {editing === farm?.id && <View style={styles.card}>
       {field(text('farmName'), name, value => {repo.setMeta('draftName:' + editing, value); setName(value); setError(null);})}
       {error && <Text accessibilityRole="alert" style={styles.error}>{text(error)}</Text>}
@@ -84,6 +87,9 @@ export function FarmManager() {
     </View>}
     {!adding && farm && <PlotManager key={farm.id} farmId={farm.id} />}
     {!adding && farm && <WaterSourceManager key={farm.id + ":sources"} farmId={farm.id} />}
+    {!adding && farm && <InfrastructureManager key={farm.id + ":infrastructure"} farmId={farm.id} />}
+    {!adding && farm && <LabourManager key={farm.id + ":labour"} farmId={farm.id} />}
+    {!adding && farm && <MachineryManager key={farm.id + ":machinery"} farmId={farm.id} />}
     {!adding && farm && <WaterStorageManager key={farm.id + ":storage"} farmId={farm.id} />}
 
 

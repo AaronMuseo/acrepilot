@@ -1,4 +1,4 @@
-import { estimateLeaseCost } from '../domain/lease-cost';
+import { parseKes, estimateLeaseCost } from '../domain/lease-cost';
 import { z } from 'zod';
 
 export const uuid = z.string().uuid();
@@ -82,16 +82,41 @@ export const waterSourceSchema=z.object({
  notes:z.string().trim().max(500),shortageNotes:z.string().trim().max(500),source:z.literal('self_reported'),
 }).strict();
 export type WaterSourceData=z.infer<typeof waterSourceSchema>;
+export const infrastructureTypes=['unknown','electricity','greenhouse','fencing','generalStorage','other'] as const;
+export const infrastructureSchema=z.object({
+ kind:z.literal('infrastructure'),farmId:uuid,name:z.string().trim().min(1).max(100),
+ facilityType:z.enum(infrastructureTypes),availability:z.enum(['unknown','available','unavailable','limited']),
+ accessNotes:z.string().trim().max(500),notes:z.string().trim().max(500),
+ plotIds:z.array(uuid).max(100).refine(v=>new Set(v).size===v.length,'DUPLICATE_PLOTS'),source:z.literal('self_reported'),
+}).strict();
+export type InfrastructureData=z.infer<typeof infrastructureSchema>;
+export const labourSchema=z.object({
+ kind:z.literal('labour'),farmId:uuid,name:z.string().trim().min(1).max(100),
+ availability:z.enum(['unknown','available','unavailable','seasonal']),workerCount:z.number().int().nonnegative().max(100000).nullable(),
+ skills:z.string().trim().max(500),notes:z.string().trim().max(500),
+ plotIds:z.array(uuid).max(100).refine(v=>new Set(v).size===v.length,'DUPLICATE_PLOTS'),source:z.literal('self_reported'),
+}).strict();
+export type LabourData=z.infer<typeof labourSchema>;
+export const machinerySchema=z.object({
+ kind:z.literal('machinery'),farmId:uuid,name:z.string().trim().min(1).max(100),
+ access:z.enum(['unknown','owned','hired','shared']),availability:z.enum(['unknown','available','unavailable','seasonal']),
+ attachments:z.string().trim().max(500),transportNotes:z.string().trim().max(500),notes:z.string().trim().max(500),
+ plotIds:z.array(uuid).max(100).refine(v=>new Set(v).size===v.length,'DUPLICATE_PLOTS'),source:z.literal('self_reported'),
+}).strict();
+export type MachineryData=z.infer<typeof machinerySchema>;
 export const irrigationMethods = ['drip','sprinkler','furrow','flood','manualWatering','other'] as const;
+export const pumpingCostSchema=z.object({amountText:z.string().regex(/^\d{1,10}(\.\d{1,2})?$/),amountMinor:z.number().int().min(0).max(999999999999),currency:z.literal('KES'),basis:z.enum(['pumpHour','pumpSession','monthly'])}).strict().refine(v=>{try{return parseKes(v.amountText)===v.amountMinor;}catch{return false;}},'INVALID_PUMPING_COST');
 export const irrigationSchema = z.object({
  kind:z.literal('irrigation'),farmId:uuid,plotId:uuid,observedDate:calendarDateSchema,
  irrigationStatus:z.enum(['unknown','none','known']),methods:z.array(z.enum(irrigationMethods)).max(6),
+ waterResourceIds:z.array(uuid).max(100).refine(v=>new Set(v).size===v.length,'DUPLICATE_RESOURCES').optional(),
+ pumpingCost:pumpingCostSchema.nullable().optional(),
  irrigatedAreaM2:z.number().nonnegative().max(1e9).nullable(),plotAreaM2:z.number().positive().max(1e9).nullable(),
  notes:z.string().trim().max(500),source:z.literal('self_reported'),
 }).strict().refine(v=>new Set(v.methods).size===v.methods.length && (v.irrigationStatus==='known' ? v.methods.length>0 && (v.irrigatedAreaM2===null || v.irrigatedAreaM2>0) : v.methods.length===0 && v.irrigatedAreaM2===(v.irrigationStatus==='none'?0:null)), 'INVALID_IRRIGATION')
- .refine(v=>v.plotAreaM2===null || v.irrigatedAreaM2===null || v.irrigatedAreaM2<=v.plotAreaM2+1e-6,'IRRIGATION_EXCEEDS_PLOT');
+ .refine(v=>v.plotAreaM2===null || v.irrigatedAreaM2===null || v.irrigatedAreaM2<=v.plotAreaM2+1e-6,'IRRIGATION_EXCEEDS_PLOT').refine(v=>v.irrigationStatus==='known'||!v.pumpingCost,'INVALID_PUMPING_COST').refine(v=>v.irrigationStatus==='known'||!v.waterResourceIds?.length,'INVALID_IRRIGATION_RESOURCES');
 export type IrrigationData=z.infer<typeof irrigationSchema>;
-export const recordSchema = z.discriminatedUnion('kind', [farmSchema, taskSchema, plotSchema, conditionSchema, waterObservationSchema, soilTestSchema, tenureSchema, plotConditionSchema, waterStorageSchema, waterSourceSchema, irrigationSchema]);
+export const recordSchema = z.discriminatedUnion('kind', [farmSchema, taskSchema, plotSchema, conditionSchema, waterObservationSchema, soilTestSchema, tenureSchema, plotConditionSchema, waterStorageSchema, waterSourceSchema, irrigationSchema, machinerySchema, labourSchema, infrastructureSchema]);
 export type RecordData = z.infer<typeof recordSchema>;
 export const operationSchema = z.object({
   operationId: uuid, deviceId: uuid, recordId: uuid,

@@ -47,3 +47,18 @@ Farm-wide mutable self-reported resource: kind=waterSource, immutable farmId, tr
 
 ## Irrigation snapshot
 kind=irrigation; farmId/plotId owned and matching; observedDate calendar date no later than today; irrigationStatus unknown/none/known. Unique methods: drip/sprinkler/furrow/flood/manualWatering/other. Known requires at least one method and positive-or-null irrigatedAreaM2; none requires no methods and zero area; unknown requires no methods and null area. Areas bounded to 1e9 m². plotAreaM2 is captured from the plot when saving (not inferred historical observation-date area); API requires a matching current/historical plot area. Coverage cannot exceed this snapshot except 1e-6 m² conversion tolerance. Percent display derives from these immutable values only when both known. Records are immutable; each correction adds a new dated entry. notes max500, source=self_reported. draftIrrigation:<plotId> retains raw amount and entry unit per account. Coverage is one total across methods, counting overlapping areas once. No source/storage linkage, water-volume or safety inference.
+
+### Irrigation pumpingCost (optional, 2026-11-11)
+Absent/null preserves unknown cost and backward compatibility. A known-method irrigation snapshot may carry {amountText, amountMinor, currency: KES, basis: pumpHour | pumpSession | monthly}. Amount is nonnegative, at most two decimal places, and must match exact integer minor units. Zero means no charge. This is a user-entered rate estimate, not verified expenditure or estimated water/energy usage; the existing notes field explains included costs. Saved snapshots remain immutable.
+
+### Irrigation waterResourceIds (optional)
+Up to 100 unique UUIDs referencing nondeleted, owned waterSource/waterStorage records in the same farm. Nonempty links require known irrigation methods. Absent/empty means not recorded. Stored IDs are immutable with the observation; displayed names are explicitly current, not historical snapshots. Resource plotIds are independent and are not automatically rewritten. Later resource changes never alter saved coverage or pumping estimates.
+
+### machinery
+Mutable farm-wide self-reported resource: name (required, <=100 chars), access (unknown/owned/hired/shared), availability (unknown/available/unavailable/seasonal), attachments/transportNotes/notes (each <=500 chars), unique plotIds (<=100, same farm). Farm parent cannot change. Unknown defaults are explicit; empty plot links mean not linked, not unavailable. Normal offline conflict handling retains both versions for explicit resolution. Cost fields are not yet implemented.
+
+### labour
+Mutable farm-wide self-reported resource: required name (<=100 chars), availability (unknown/available/unavailable/seasonal), nullable workerCount (integer 0–100000), skills and notes (<=500 chars each), unique same-farm plotIds (<=100). Null workerCount means unknown; zero is explicit. Worker count does not establish productive rate, dates booked or confirmed availability. Existing conflict audit/ownership rules apply; farm parent is immutable. Rates and budgets remain pending.
+
+### infrastructure
+Mutable self-reported farm-wide resource: name (required, <=100 chars), facilityType (unknown/electricity/greenhouse/fencing/generalStorage/other), availability (unknown/available/unavailable/limited), accessNotes and notes (<=500 chars each), unique plotIds (<=100, owned same-farm plots). Parent farm is immutable. Existing offline conflict audit applies. No facility count, capacity, surveyed area or safety certification is inferred; waterStorage remains separate.
