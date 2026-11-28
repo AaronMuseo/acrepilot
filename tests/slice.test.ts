@@ -308,10 +308,19 @@ test('tenure history persists offline, validates leases and preserves immutable 
  phone.close();
 });
 
+test('soil report without pH syncs only when another result is supplied',async()=>{
+ const user=await account(); const phone=local(user.ownerId); const farm=phone.repo.createFarm('Soil',null); const plot=phone.repo.selectedPlot(farm)!.id;
+ assert.throws(()=>phone.repo.recordSoilTest(farm,plot,{observedDate:todayInKenya(),ph:null,reportReference:'',reportValues:''}));
+ const id=phone.repo.recordSoilTest(farm,plot,{observedDate:todayInKenya(),ph:null,reportReference:'',reportValues:'Phosphorus 12 mg/kg'});
+ await new SyncEngine(phone.repo,transport(user.token)).run(); assert.equal(phone.repo.pending().length,0);
+ const pulled=(await request('sync/pull',undefined,user.token)).body.records.find((r:any)=>r.id===id);
+ assert.equal(pulled.data.ph,null); assert.equal(pulled.data.reportValues,'Phosphorus 12 mg/kg'); phone.close();
+});
+
 test('soil report pH records persist offline with immutable history and owned plot links',async()=>{
   const user=await account();const stranger=await account();const file=join(work,'soil-tests.db');let phone=local(user.ownerId,file);
   const farm=phone.repo.createFarm('Report farm',null);const plot=phone.repo.selectedPlot(farm)!.id;
-  const values={observedDate:todayInKenya(),ph:6.5,reportReference:'Test report ABC'};
+  const values={observedDate:todayInKenya(),ph:6.5,reportReference:'Test report ABC',reportValues:'Phosphorus: 12 mg/kg'};
   const id=phone.repo.recordSoilTest(farm,plot,values);phone.repo.recordSoilTest(farm,plot,{...values,ph:7});
   assert.throws(()=>phone.repo.recordSoilTest(farm,plot,{...values,ph:14.1}));
   assert.throws(()=>phone.repo.recordSoilTest(farm,plot,{...values,ph:-1}));
@@ -417,6 +426,52 @@ test('plot measurement history persists offline and enforces local farm capacity
   phone.repo.reviseFarmArea(farm, 9000, todayInKenya(), 'reduction');
   await new SyncEngine(phone.repo, transport(user.token)).run();
   assert.equal(phone.repo.pending().length, 0); phone.close();
+});
+
+test('dated plot inactivation preserves history and frees active farm area', async () => {
+  const user = await account(); const phone = local(user.ownerId); const farm = phone.repo.createFarm('Land lifecycle', 10000);
+  const retired = phone.repo.selectedPlot(farm)!.id;
+  phone.repo.revisePlotArea(farm, retired, 7000, todayInKenya(), 'correction');
+  assert.throws(() => phone.repo.inactivatePlot(farm, retired, '2000-01-01'), /PLOT_STATUS_DATE_INVALID/);
+  phone.repo.inactivatePlot(farm, retired, todayInKenya());
+  const active = phone.repo.createPlot(farm, 'Remaining land');
+  phone.repo.revisePlotArea(farm, active, 5000, todayInKenya(), 'correction');
+  const data = phone.repo.get(retired)!.data; assert.ok(data.kind === 'plot');
+  assert.equal(data.inactiveSince, todayInKenya()); assert.equal(data.areaM2, 7000);
+  assert.deepEqual(data.areaHistory!.map(row => row.areaM2), [null, 7000]);
+  assert.throws(() => phone.repo.revisePlotArea(farm, retired, 6000, todayInKenya(), 'reduction'), /PLOT_INACTIVE/);
+  await new SyncEngine(phone.repo, transport(user.token)).run();
+  assert.equal(phone.repo.pending().length, 0);
+  const remote = await request('sync/pull', undefined, user.token);
+  const records = remote.body.records;
+  assert.equal(records.filter((row:any)=>row.id===retired).at(-1).data.inactiveSince, todayInKenya());
+  assert.equal(records.filter((row:any)=>row.id===retired).at(-1).data.areaM2, 7000);
+  phone.close();
+});
+
+test('partial sale retains the previous plot area and syncs the remaining area', async () => {
+ const user=await account(); const phone=local(user.ownerId); const farm=phone.repo.createFarm('Sale',10000); const plot=phone.repo.selectedPlot(farm)!.id;
+ phone.repo.revisePlotArea(farm,plot,7000,todayInKenya(),'correction');
+ assert.throws(()=>phone.repo.revisePlotArea(farm,plot,8000,todayInKenya(),'partialSale'),/AREA_REASON_INVALID/);
+ phone.repo.revisePlotArea(farm,plot,4000,todayInKenya(),'partialSale');
+ await new SyncEngine(phone.repo,transport(user.token)).run(); assert.equal(phone.repo.pending().length,0);
+ const row=phone.repo.get(plot)!; assert.ok(row.data.kind==='plot'); assert.equal(row.data.areaM2,4000);
+ assert.deepEqual(row.data.areaHistory!.map(r=>r.areaM2),[null,7000,4000]); assert.equal(row.data.areaHistory!.at(-1)!.reason,'partialSale');
+ phone.close();
+});
+
+test('legacy plot inactivation syncs and server prevents silent reactivation', async () => {
+  const user = await account(); const phone = local(user.ownerId); const farm = randomUUID(); const plot = randomUUID();
+  phone.repo.save(farm, {kind:'farm', name:'Legacy', plotId:plot, areaM2:null, location:null, soil:'unknown', water:'unknown'});
+  assert.throws(() => phone.repo.inactivatePlot(farm, plot, '2999-01-01'), /PLOT_STATUS_DATE_INVALID/);
+  phone.repo.inactivatePlot(farm, plot, todayInKenya());
+  await new SyncEngine(phone.repo, transport(user.token)).run();
+  assert.equal(phone.repo.pending().length, 0);
+  const retired = phone.repo.get(plot)!; assert.ok(retired.data.kind === 'plot');
+  const {inactiveSince, ...reactivated} = retired.data;
+  const result = await request('sync/push', {operations:[{operationId:randomUUID(), deviceId:randomUUID(), recordId:plot, baseVersion:retired.version, data:reactivated}]}, user.token);
+  assert.equal(result.body.acknowledgements[0].code, 'PLOT_STATUS_IMMUTABLE');
+  assert.equal(inactiveSince, todayInKenya()); phone.close();
 });
 
 test('concurrent plot allocations cannot overfill a farm and can recover using server values', async () => {

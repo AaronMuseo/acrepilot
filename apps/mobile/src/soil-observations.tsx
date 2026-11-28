@@ -5,6 +5,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { calendarDateSchema, soilTypes, type ConditionData } from '../../../packages/contracts';
 import { todayInKenya } from '../../../packages/domain/land';
 import { useApp } from './app-state';
+import { DateField } from './date-field';
 import { makeControls } from './control-styles';
 
 type Draft = Pick<ConditionData, 'observedDate' | 'soilType' | 'textureNotes' | 'fertilityNotes' | 'copiedFrom'>;
@@ -40,8 +41,7 @@ export function SoilObservations({farmId, plotId, embedded=false}: {farmId: stri
    {open && <View style={{gap:space.lg}}>
      <Text style={bodyStyle}>{text('observationHelp')}</Text>
      {draft.copiedFrom&&<View style={{gap:space.sm}}><Text style={bodyStyle}>{text('copiedSoil')} · {text('copiedFrom')}: {sourceLabel(draft.copiedFrom)}</Text>{button(text('stopCopy'),()=>{const next:Draft={observedDate:todayInKenya(),soilType:'unknown',textureNotes:'',fertilityNotes:''};try{repo!.setMeta(key,JSON.stringify(next));setDraft(next);setError(false);}catch{setMessage('error');}},true)}</View>}
-     <Text style={labelStyle}>{text(draft.copiedFrom?'copyRecordedOn':'observationDate')}</Text>
-     <TextInput style={controls.input} accessibilityLabel={text(draft.copiedFrom?'copyRecordedOn':'observationDate')} editable={!busy} value={draft.observedDate} onChangeText={observedDate=>update({observedDate})} placeholder="YYYY-MM-DD" maxLength={10}/>
+     <DateField label={text(draft.copiedFrom?'copyRecordedOn':'observationDate')} value={draft.observedDate} onChange={observedDate=>update({observedDate})} maximum={todayInKenya()}/>
      <Text style={labelStyle}>{text('soilType')}</Text>
      {soilTypes.map(soilType=><Pressable key={soilType} accessibilityRole="radio" accessibilityState={{checked:draft.soilType===soilType,disabled:busy}} disabled={busy} onPress={()=>update({soilType})} style={({pressed})=>[controls.choice,draft.soilType===soilType&&controls.selected,pressed&&controls.pressed]}><Text style={labelStyle}>{draft.soilType===soilType?'●  ':'○  '}{text(soilType)}</Text></Pressable>)}
      {(['textureNotes','fertilityNotes'] as const).map(field=><View key={field} style={{gap:space.sm}}><Text style={labelStyle}>{text(field)}</Text><TextInput style={[controls.input,{minHeight:90,textAlignVertical:'top'}]} accessibilityLabel={text(field)} editable={!busy} multiline maxLength={500} value={draft[field]} onChangeText={value=>update({[field]:value})}/></View>)}

@@ -10,7 +10,7 @@ export function LeaseReminders(){
  const {repo,text,selectFarm,action,busy}=useApp(); const colors=usePalette();
  const [today,setToday]=useState(todayInKenya);
  useEffect(()=>{const refresh=()=>setToday(todayInKenya());const timer=setInterval(refresh,60000);const listener=AppState.addEventListener('change',state=>{if(state==='active')refresh();});return()=>{clearInterval(timer);listener.remove();};},[]);
- const reminders=repo!.farms().flatMap(farm=>repo!.plots(farm.id).flatMap(plot=>{const reminder=leaseReminder(repo!.tenures(plot.id),today);return reminder?[{farm,plot,reminder}]:[];}));
+ const reminders=repo!.farms().flatMap(farm=>repo!.plots(farm.id).flatMap(plot=>{const reminder=leaseReminder(repo!.tenures(plot.id),today,plot.data.kind==='plot'?plot.data.inactiveSince:undefined);return reminder?[{farm,plot,reminder}]:[];}));
  const label={fontSize:type.body,fontWeight:'600' as const,color:colors.textPrimary};const body={fontSize:type.body,lineHeight:line.body,color:colors.textSecondary};
  return <View style={{padding:space.xl,borderRadius:radius.card,backgroundColor:colors.surface,gap:space.lg,borderWidth:border.hairline,borderColor:colors.border}}>
   <Text accessibilityRole="header" style={{...label,fontSize:type.heading}}>{text('leaseReminders')}</Text>

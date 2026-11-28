@@ -19,3 +19,10 @@ test('lease reminders ignore superseded and future tenure and do not guess same-
  assert.equal(leaseReminder([old,record('2027-01-01','2026-11-21')],'2026-11-20')?.kind,'ended');
  assert.equal(leaseReminder([old,record('2026-12-01'),record(null,'2026-11-20','owned')],'2026-11-20')?.kind,'reviewTenure');
 });
+test('inactive plots have no lease reminders while earlier dates remain eligible',()=>{
+ const rows=[record('2026-12-01')];
+ assert.equal(leaseReminder(rows,'2026-11-20','2026-11-20'),null);
+ assert.equal(leaseReminder(rows,'2026-11-20','2026-11-19'),null);
+ assert.equal(leaseReminder(rows,'2026-11-20','2026-11-21')?.kind,'endingSoon');
+ assert.equal(leaseReminder(rows,'2026-11-20')?.kind,'endingSoon');
+});

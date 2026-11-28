@@ -825,7 +825,8 @@
                             "baseline",
                             "correction",
                             "expansion",
-                            "reduction"
+                            "reduction",
+                            "partialSale"
                           ]
                         }
                       },
@@ -955,7 +956,8 @@
                             "baseline",
                             "correction",
                             "expansion",
-                            "reduction"
+                            "reduction",
+                            "partialSale"
                           ]
                         }
                       },
@@ -967,6 +969,10 @@
                       ],
                       "additionalProperties": false
                     }
+                  },
+                  "inactiveSince": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                   },
                   "soil": {
                     "type": "string",
@@ -1154,13 +1160,24 @@
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                   },
                   "ph": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 14
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 14
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "reportReference": {
                     "type": "string",
                     "maxLength": 200
+                  },
+                  "reportValues": {
+                    "type": "string",
+                    "maxLength": 1000
                   },
                   "source": {
                     "type": "string",
@@ -2048,7 +2065,8 @@
                                   "baseline",
                                   "correction",
                                   "expansion",
-                                  "reduction"
+                                  "reduction",
+                                  "partialSale"
                                 ]
                               }
                             },
@@ -2178,7 +2196,8 @@
                                   "baseline",
                                   "correction",
                                   "expansion",
-                                  "reduction"
+                                  "reduction",
+                                  "partialSale"
                                 ]
                               }
                             },
@@ -2190,6 +2209,10 @@
                             ],
                             "additionalProperties": false
                           }
+                        },
+                        "inactiveSince": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                         },
                         "soil": {
                           "type": "string",
@@ -2377,13 +2400,24 @@
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                         },
                         "ph": {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 14
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 14
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         },
                         "reportReference": {
                           "type": "string",
                           "maxLength": 200
+                        },
+                        "reportValues": {
+                          "type": "string",
+                          "maxLength": 1000
                         },
                         "source": {
                           "type": "string",
@@ -3268,7 +3302,8 @@
                         "baseline",
                         "correction",
                         "expansion",
-                        "reduction"
+                        "reduction",
+                        "partialSale"
                       ]
                     }
                   },
@@ -3398,7 +3433,8 @@
                         "baseline",
                         "correction",
                         "expansion",
-                        "reduction"
+                        "reduction",
+                        "partialSale"
                       ]
                     }
                   },
@@ -3410,6 +3446,10 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "inactiveSince": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
               },
               "soil": {
                 "type": "string",
@@ -3597,13 +3637,24 @@
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
               },
               "ph": {
-                "type": "number",
-                "minimum": 0,
-                "maximum": 14
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 14
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "reportReference": {
                 "type": "string",
                 "maxLength": 200
+              },
+              "reportValues": {
+                "type": "string",
+                "maxLength": 1000
               },
               "source": {
                 "type": "string",

@@ -1,7 +1,7 @@
 import { infrastructureSchema, type InfrastructureData } from '../../../packages/contracts';
 import { labourSchema, type LabourData } from '../../../packages/contracts';
 import { machinerySchema, type MachineryData } from '../../../packages/contracts';
-import { reviseArea, todayInKenya } from '../../../packages/domain/land';
+import { plotInactivationError, reviseArea, todayInKenya } from '../../../packages/domain/land';
 import { irrigationSchema, type IrrigationData, waterSourceSchema, type WaterSourceData, waterStorageSchema, type WaterStorageData, plotConditionSchema, type PlotConditionData, tenureSchema, type TenureData, soilTestSchema, type SoilTestData, waterObservationSchema, type WaterObservationData, conditionSchema, type ConditionData, recordSchema, type Ack, type Operation, type RecordData, type ServerRecord } from '../../../packages/contracts';
 
 export interface LocalDatabase {
@@ -114,18 +114,27 @@ export class Repository {
     const farmId = record.data.kind === 'farm' ? id : record.data.farmId;
     const farm = this.get(farmId)!;
     const total = record.data.kind === 'farm' ? areaM2 : farm.data.kind === 'farm' ? farm.data.areaM2 : null;
-    const known = this.plots(farmId).reduce((sum, plot) => sum + (plot.id === id ? areaM2 : plot.data.kind === 'plot' ? plot.data.areaM2 ?? 0 : 0), 0);
+    const known = this.plots(farmId).reduce((sum, plot) => sum + (plot.id === id || plot.data.kind !== 'plot' || plot.data.inactiveSince ? 0 : plot.data.areaM2 ?? 0), 0) + (record.data.kind === 'plot' && !record.data.inactiveSince ? areaM2 : 0);
     if (total !== null && known > total + 0.000001) throw new Error('PLOT_AREA_EXCEEDS_FARM');
   }
-  revisePlotArea(farmId: string, id: string, areaM2: number, date: string, reason: 'correction' | 'expansion' | 'reduction') {
+  revisePlotArea(farmId: string, id: string, areaM2: number, date: string, reason: 'correction' | 'expansion' | 'reduction' | 'partialSale') {
     const plot = this.plots(farmId).find(r => r.id === id);
     if (!plot || plot.data.kind !== 'plot') throw new Error('PLOT_NOT_FOUND');
+    if (plot.data.inactiveSince) throw new Error('PLOT_INACTIVE');
     const next = reviseArea(plot.data, areaM2, date, reason, this.uuid);
     return this.transaction(() => {
       if (!this.get(id)) this.enqueue(id, plot.data);
       this.checkPlotCapacity(id, areaM2);
       return this.enqueue(id, next);
     });
+  }
+  inactivatePlot(farmId: string, id: string, effectiveDate: string) {
+    const plot = this.plots(farmId).find(r => r.id === id);
+    if (!plot || plot.data.kind !== 'plot') throw new Error('PLOT_NOT_FOUND');
+    const next = {...plot.data, inactiveSince: effectiveDate};
+    const error = plotInactivationError(plot.data, next);
+    if (error) throw new Error(error);
+    return this.transaction(() => { if (!this.get(id)) this.enqueue(id, plot.data); return this.enqueue(id, next); });
   }
   conditions(plotId: string) {
     return this.list().filter((r): r is LocalRecord & {data: ConditionData} => !r.deleted && r.data.kind === 'condition' && r.data.plotId === plotId)
@@ -160,7 +169,7 @@ export class Repository {
     return this.list().filter((r): r is LocalRecord & {data: SoilTestData} => !r.deleted && r.data.kind === 'soilTest' && r.data.plotId === plotId)
       .sort((a,b) => b.data.observedDate.localeCompare(a.data.observedDate));
   }
-  recordSoilTest(farmId: string, plotId: string, values: Pick<SoilTestData, 'observedDate' | 'ph' | 'reportReference'>) {
+  recordSoilTest(farmId: string, plotId: string, values: Pick<SoilTestData, 'observedDate' | 'ph' | 'reportReference' | 'reportValues'>) {
     const plot = this.plots(farmId).find(r => r.id === plotId);
     if (!plot || plot.data.kind !== 'plot') throw new Error('PLOT_NOT_FOUND');
     const data = soilTestSchema.parse({kind: 'soilTest', farmId, plotId, ...values, source: 'user_entered_report'});

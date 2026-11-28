@@ -12,6 +12,8 @@ import { makeControls } from './control-styles';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useApp } from './app-state';
+import { DateField } from './date-field';
+import { todayInKenya } from '../../../packages/domain/land';
 
 export function PlotManager({farmId}: {farmId: string}) {
  const colors = usePalette(); const controls = makeControls(colors); const styles = makeStyles(colors, controls);
@@ -21,6 +23,8 @@ export function PlotManager({farmId}: {farmId: string}) {
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [invalid, setInvalid] = useState(false);
+ const [inactivationDate, setInactivationDate] = useState(todayInKenya());
+ const [retiring, setRetiring] = useState(false);
   if (!repo) return null;
   const plots = repo.plots(farmId); const selected = repo.selectedPlot(farmId);
   const draftKey = (id: string) => 'draftPlotName:' + farmId + ':' + id;
@@ -31,10 +35,17 @@ export function PlotManager({farmId}: {farmId: string}) {
   return <View style={styles.card}>
     <Text style={styles.heading}>{text('plots')}</Text>
     <Text style={styles.body}>{text('plotScope')}</Text>
-    <Text style={styles.body}>{text('knownPlotArea')}: {displayArea(plots.reduce((sum, r) => sum + (r.data.kind === 'plot' ? r.data.areaM2 ?? 0 : 0), 0))}</Text>
+    <Text style={styles.body}>{text('knownPlotArea')}: {displayArea(plots.reduce((sum, r) => sum + (r.data.kind === 'plot' && !r.data.inactiveSince ? r.data.areaM2 ?? 0 : 0), 0))}</Text>
     {button(text('addPlot'), () => start('new'), true)}
-    {selected?.data.kind === 'plot' && button(text('renamePlot'), () => start(selected.id, selected.data.kind === 'plot' ? selected.data.name ?? text('defaultPlot') : ''), true)}
-    {selected && button(text('changePlotArea'), () => {setEditing(null); setAreaEditing(true);}, true)}
+    {selected?.data.kind === 'plot' && !selected.data.inactiveSince && button(text('renamePlot'), () => start(selected.id, selected.data.kind === 'plot' ? selected.data.name ?? text('defaultPlot') : ''), true)}
+    {selected?.data.kind === 'plot' && !selected.data.inactiveSince && button(text('changePlotArea'), () => {setEditing(null); setAreaEditing(true);}, true)}
+    {selected?.data.kind === 'plot' && !selected.data.inactiveSince && !retiring && button(text('markPlotInactive'), () => {setInactivationDate(todayInKenya());setRetiring(true);}, true)}
+    {retiring && selected?.data.kind === 'plot' && <View style={styles.form}>
+      <Text style={styles.body}>{text('plotInactiveHelp')}</Text>
+      <DateField label={text('inactiveSince')} value={inactivationDate} onChange={setInactivationDate} maximum={todayInKenya()} />
+      {button(text('confirmPlotInactive'), () => void action(() => {repo.inactivatePlot(farmId, selected.id, inactivationDate);setRetiring(false);setMessage('saved');void sync();}))}
+      {button(text('cancel'), () => setRetiring(false), true)}
+    </View>}
     {areaEditing && selected && <AreaEditor key={selected.id} farmId={farmId} plotId={selected.id} onClose={() => setAreaEditing(false)} />}
     {editing !== null && <View style={styles.form}>
       <Text style={styles.label}>{text('plotName')}</Text>
@@ -51,11 +62,12 @@ export function PlotManager({farmId}: {farmId: string}) {
     </View>}
     {plots.map(plot => plot.data.kind === 'plot' && <Pressable key={plot.id} disabled={busy} accessibilityRole="radio"
       accessibilityState={{checked: selected?.id === plot.id, disabled: busy}} style={({pressed}) => [controls.choice, selected?.id === plot.id && styles.selected, pressed && controls.pressed]}
-      onPress={() => void action(() => {repo.selectPlot(farmId, plot.id); setEditing(null); setAreaEditing(false);})}>
-      <Text style={styles.label}>{selected?.id === plot.id ? '●  ' : '○  '}{plot.data.name ?? text('defaultPlot')}</Text>
+      onPress={() => void action(() => {repo.selectPlot(farmId, plot.id); setEditing(null); setAreaEditing(false); setRetiring(false);})}>
+      <Text style={styles.label}>{selected?.id === plot.id ? '●  ' : '○  '}{plot.data.name ?? text('defaultPlot')}{plot.data.inactiveSince ? ` · ${text('inactive')}` : ''}</Text>
     </Pressable>)}
     {selected?.data.kind === 'plot' && <View style={styles.form}>
-      <Text style={styles.label}>{selected.data.name ?? text('defaultPlot')}</Text>
+      <Text style={styles.label}>{selected.data.name ?? text('defaultPlot')}{selected.data.inactiveSince ? ` · ${text('inactive')}` : ''}</Text>
+      {selected.data.inactiveSince && <Text style={styles.body}>{text('inactiveSince')}: {selected.data.inactiveSince}</Text>}
       <Text style={styles.body}>{selected.data.areaM2 === null ? text('plotAreaUnknown') : displayArea(selected.data.areaM2)}</Text>
       <DetailSection key={selected.id + ':history'} title={text('areaHistory')}>
       {selected.data.areaHistory ? [...selected.data.areaHistory].reverse().map(revision => <Text key={revision.id} style={styles.body}>{revision.effectiveDate ?? text('dateUnknown')} · {text(revision.reason)} · {displayArea(revision.areaM2)}</Text>) : <Text style={styles.body}>{text('noAreaHistory')}</Text>}

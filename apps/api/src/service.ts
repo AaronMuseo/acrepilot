@@ -1,4 +1,4 @@
-import { areaChangeError, todayInKenya } from '../../../packages/domain/land';
+import { areaChangeError, plotInactivationError, todayInKenya } from '../../../packages/domain/land';
 import { createHash, randomInt, randomBytes, randomUUID } from 'node:crypto';
 import { HttpException } from '@nestjs/common';
 import { codeRequestSchema, verifySchema, pushSchema, passwordLoginSchema, setPasswordSchema, refreshSchema, type Ack, type Operation, type ServerRecord } from '../../../packages/contracts';
@@ -146,6 +146,7 @@ export class SliceService {
       else if (existing?.data.kind === 'waterSource' && op.data.kind === 'waterSource' && existing.data.farmId !== op.data.farmId) ack = {operationId:op.operationId,status:'invalid',code:'PARENT_IMMUTABLE'};
       else if (existing?.data.kind === 'waterStorage' && op.data.kind === 'waterStorage' && existing.data.farmId !== op.data.farmId) ack = {operationId:op.operationId,status:'invalid',code:'PARENT_IMMUTABLE'};
       else if (existing?.data.kind === 'plot' && op.data.kind === 'plot' && existing.data.farmId !== op.data.farmId) ack = {operationId: op.operationId, status: 'invalid', code: 'PARENT_IMMUTABLE'};
+      else if (op.data.kind === 'plot' && plotInactivationError(existing?.data.kind === 'plot' ? existing.data : undefined, op.data)) ack = {operationId: op.operationId, status: 'invalid', code: plotInactivationError(existing?.data.kind === 'plot' ? existing.data : undefined, op.data)!};
       else if ((op.data.kind === 'farm' || op.data.kind === 'plot') && areaChangeError(existing?.data, op.data)) ack = {operationId: op.operationId, status: 'invalid', code: areaChangeError(existing?.data, op.data)!};
       else if ((op.data.kind === 'condition' || op.data.kind === 'waterObservation' || op.data.kind === 'soilTest' || op.data.kind === 'tenure' || op.data.kind === 'plotCondition' || op.data.kind === 'irrigation') && (existing || op.data.observedDate > todayInKenya())) ack = {operationId: op.operationId, status: 'invalid', code: existing ? 'OBSERVATION_IMMUTABLE' : 'OBSERVATION_DATE_INVALID'};
       else if (!(await this.validCopy(tx,ownerId,op))) ack = {operationId:op.operationId,status:'invalid',code:'COPY_SOURCE_NOT_FOUND'};
@@ -175,7 +176,7 @@ export class SliceService {
     const farm = op.data.kind === 'farm' ? op.data : (await tx.query('SELECT data FROM records WHERE id=$1 AND owner_id=$2', [farmId, ownerId])).rows[0]?.data;
     if (!farm || farm.areaM2 === null) return true;
     const plots = (await tx.query("SELECT id,data FROM records WHERE owner_id=$1 AND NOT deleted AND data->>'kind'='plot' AND data->>'farmId'=$2", [ownerId, farmId])).rows;
-    const sum = plots.filter(p => p.id !== op.recordId).reduce((value, p) => value + (p.data.areaM2 ?? 0), 0) + (op.data.kind === 'plot' ? op.data.areaM2 ?? 0 : 0);
+    const sum = plots.filter(p => p.id !== op.recordId && !p.data.inactiveSince).reduce((value, p) => value + (p.data.areaM2 ?? 0), 0) + (op.data.kind === 'plot' && !op.data.inactiveSince ? op.data.areaM2 ?? 0 : 0);
     return sum <= farm.areaM2 + 0.000001;
   }
   private async validCopy(tx: Queryable, ownerId: string, op: Operation) {

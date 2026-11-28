@@ -1,7 +1,8 @@
 import type { TenureData } from '../contracts';
 export type LeaseReminder={kind:'endingSoon'|'endsToday'|'ended';endDate:string;days:number}|{kind:'unknownEnd'|'reviewTenure'};
 /** Same-day observations have no reliable order: ask for review instead of guessing. */
-export function leaseReminder(rows:ReadonlyArray<{data:TenureData}>,today:string):LeaseReminder|null {
+export function leaseReminder(rows:ReadonlyArray<{data:TenureData}>,today:string,inactiveSince?:string):LeaseReminder|null {
+ if(inactiveSince && inactiveSince<=today)return null;
  const eligible=rows.filter(r=>r.data.observedDate<=today);
  if(!eligible.length)return null;
  const latest=eligible.reduce((date,r)=>r.data.observedDate>date?r.data.observedDate:date,'');

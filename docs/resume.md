@@ -108,3 +108,28 @@ Current verified WiFi 192.168.1.5; clean Expo 8081 and fixture API 3000 restarte
 - [ ] Phone full reload, Home reminders and correct plot navigation; foreground across date change.
 - [ ] Scheduled phone notifications/preferences and harvest-beyond-lease acknowledgement remain pending; full lease-reminder requirement is not marked complete. Land split/merge/sale/inactive, maps, remaining fields/costs and P3–P8 remain open. Sign-in deferred and R01–R16 preserved. No credentials/verified external data needed for this derived in-app list.
 Clean Expo restarted at 192.168.1.5:8081; API remains on port 3000. Full Expo Go close/reopen required. Next: land lifecycle design/implementation or remaining condition-copy workflows; do not claim P2 complete. Aaron handles commits/pushes.
+
+## Plot inactivation in progress — 2026-11-28
+- Dated inactivation work is uncommitted. Rendered UI and iPhone checks remain outstanding; the local browser preview was unreachable. Finish lifecycle integration and verify legacy plot sync. Expo and fixture startup were attempted; check server availability and LAN address before supplying a QR. See progress.md.
+
+SDK 58 upgrade installed (Expo 58.1.0); typecheck and iOS export pass. Full Expo Go restart and device check required. Previous inactivation UI remains unverified. Start fixture API and Metro separately, check current LAN address.
+
+Aaron reported the plot inactivation phone flow works. Focused legacy sync and server reactivation checks pass. Next: exclude inactive plots from lease reminders, inspect Home UI and exercise its controls; offline device sync remains pending.
+
+Inactive plot lease reminders now disappear on Home; browser preview exercised the active reminder, Open plot, inactivation and empty state. Typecheck and focused reminder tests pass. Full Expo Go reload and iPhone/offline sync checks remain pending.
+
+Partial plot sale reason implemented with remaining plot area/history and offline sync; farm area must be updated separately. Browser preview and focused sync test pass. Full Expo Go reload and iPhone checks remain pending. Complete atomic holding sale and other land lifecycle requirements later.
+
+Blocking phone UI issue: Aaron reports the radio option under Reduction has no label in plot area editor. Expected: Partial sale. Browser preview displayed it. Require full Expo Go close/reopen and Metro cache clear; investigate further if still missing. Do not mark resolved without phone confirmation.
+
+Aaron confirmed the Partial sale label is visible after reloading. Soil test entry now uses the date picker; browser preview save and typecheck pass. iPhone date picker and save check pending. All accepted requirements remain in scope; sign-in deferred.
+
+Soil reports now accept optional additional values with units. Typecheck, existing offline/sync test with values and browser preview save pass. Full Expo Go reload and iPhone keyboard/scroll/offline check remain pending; pH remains required.
+
+Unresolved phone UI: soil report values field title is empty according to Aaron. Expected Other report values (optional). Check after complete Expo Go close/reopen and Metro cache clear; browser preview displayed it. Do not assume resolved without iPhone confirmation.
+
+Aaron confirmed soil report field label visible. Farm/plot area and soil/water observation forms now use the date selector. Browser preview checked plot date/cancel and soil/water date/save; typecheck passes. iPhone native picker and offline checks pending.
+
+Soil reports now permit missing pH if another reported result is present. Empty-report validation, sync test, typecheck and browser preview pass. iPhone full reload and offline verification pending; real lab values require user-provided reports.
+
+Inactivation now rejects dates before the latest area change and combined area/status edits. Typecheck, OpenAPI and focused sync tests pass; browser preview checked successful inactivation. Error UI and iPhone full reload need verification. Labour rates and capacity remain next.

@@ -88,7 +88,7 @@ function useAppController() {
     setBusy(true); setMessage(null);
     try { await fn(); } catch (error) {
       const code = error instanceof Error ? error.message : '';
-      const errors: Record<string, MessageKey> = {COPY_SOURCE_NOT_FOUND:'copySourceMissing', PLOT_AREA_EXCEEDS_FARM: 'plotAreaExceedsFarm', SQLCIPHER_BUILD_REQUIRED: 'encryptedBuild', INVALID_LOGIN: 'invalidLogin', LOGIN_COOLDOWN: 'loginCooldown', REAUTH_REQUIRED: 'passwordReauth', RESEND_COOLDOWN: 'codeCooldown', INVALID_OR_EXPIRED_CODE: 'invalidCode', REAUTH_SAME_ACCOUNT_REQUIRED: 'sameAccount', UNAUTHORIZED: 'expired'};
+      const errors: Record<string, MessageKey> = {PLOT_STATUS_DATE_INVALID:'areaDateInvalid', COPY_SOURCE_NOT_FOUND:'copySourceMissing', PLOT_AREA_EXCEEDS_FARM: 'plotAreaExceedsFarm', SQLCIPHER_BUILD_REQUIRED: 'encryptedBuild', INVALID_LOGIN: 'invalidLogin', LOGIN_COOLDOWN: 'loginCooldown', REAUTH_REQUIRED: 'passwordReauth', RESEND_COOLDOWN: 'codeCooldown', INVALID_OR_EXPIRED_CODE: 'invalidCode', REAUTH_SAME_ACCOUNT_REQUIRED: 'sameAccount', UNAUTHORIZED: 'expired'};
       setMessage(errors[code] ?? 'error');
       if (code === 'REAUTH_REQUIRED' || code === 'UNAUTHORIZED') setReauth(true);
     } finally { setBusy(false); redraw(); }

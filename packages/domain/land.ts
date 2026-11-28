@@ -4,6 +4,7 @@ const same = (a: AreaRevision[], b: AreaRevision[]) => a.length === b.length && 
 /** Server-enforced append-only history; dates are local calendar dates, never UTC instants. */
 export function areaChangeError(previous: FarmData | PlotData | undefined, next: FarmData | PlotData, today = todayInKenya()): string | null {
   if (!previous) return next.areaHistory || (next.kind === 'plot' && next.areaM2 !== null) ? 'AREA_HISTORY_INVALID' : null;
+  if (previous.kind === 'plot' && next.kind === 'plot' && previous.inactiveSince && previous.areaM2 !== next.areaM2) return 'PLOT_INACTIVE';
   if (previous.kind === 'farm' && next.kind === 'farm' && previous.plotId !== next.plotId) return 'PLOT_IMMUTABLE';
   const old = previous.areaHistory ?? []; const history = next.areaHistory ?? [];
   if (previous.areaM2 === next.areaM2) return same(old, history) ? null : 'AREA_HISTORY_INVALID';
@@ -21,6 +22,17 @@ export function areaChangeError(previous: FarmData | PlotData | undefined, next:
   if (!revision.effectiveDate || !calendarDateSchema.safeParse(revision.effectiveDate).success || revision.effectiveDate > today || (old.at(-1)?.effectiveDate && revision.effectiveDate < old.at(-1)!.effectiveDate!)) return 'AREA_DATE_INVALID';
   if (revision.reason === 'expansion' && (previous.areaM2 === null || next.areaM2 <= previous.areaM2)) return 'AREA_REASON_INVALID';
   if (revision.reason === 'reduction' && (previous.areaM2 === null || next.areaM2 >= previous.areaM2)) return 'AREA_REASON_INVALID';
+  if (revision.reason === 'partialSale' && (next.kind !== 'plot' || previous.areaM2 === null || next.areaM2 >= previous.areaM2)) return 'AREA_REASON_INVALID';
+  return null;
+}
+/** Inactivation keeps plot history but cannot be backdated into the future or silently rewritten. */
+export function plotInactivationError(previous: PlotData | undefined, next: PlotData, today = todayInKenya()): string | null {
+  if (!previous) return next.inactiveSince ? 'PLOT_STATUS_INVALID' : null;
+  if (previous.inactiveSince === next.inactiveSince) return null;
+  if (previous.inactiveSince || !next.inactiveSince) return 'PLOT_STATUS_IMMUTABLE';
+  if (!calendarDateSchema.safeParse(next.inactiveSince).success || next.inactiveSince > today) return 'PLOT_STATUS_DATE_INVALID';
+  if (previous.areaHistory?.at(-1)?.effectiveDate && next.inactiveSince < previous.areaHistory.at(-1)!.effectiveDate!) return 'PLOT_STATUS_DATE_INVALID';
+  if (previous.areaM2 !== next.areaM2 || !same(previous.areaHistory ?? [], next.areaHistory ?? [])) return 'PLOT_STATUS_INVALID';
   return null;
 }
 export function reviseArea<T extends FarmData | PlotData>(previous: T, areaM2: number, effectiveDate: string, reason: Exclude<AreaRevision['reason'], 'baseline'>, uuid: () => string): T {

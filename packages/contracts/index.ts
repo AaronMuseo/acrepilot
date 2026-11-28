@@ -10,7 +10,7 @@ export const calendarDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine
 });
 export const areaRevisionSchema = z.object({
   id: uuid, effectiveDate: calendarDateSchema.nullable(), areaM2: z.number().positive().max(1e9).nullable(),
-  reason: z.enum(['baseline', 'correction', 'expansion', 'reduction']),
+  reason: z.enum(['baseline', 'correction', 'expansion', 'reduction', 'partialSale']),
 }).strict();
 export type AreaRevision = z.infer<typeof areaRevisionSchema>;
 export const farmSchema = z.object({
@@ -26,7 +26,7 @@ export const taskSchema = z.object({
 }).strict();
 export const plotSchema = z.object({
   kind: z.literal('plot'), farmId: uuid, name: z.string().trim().min(1).max(100).nullable(),
-  areaM2: z.number().positive().max(1e9).nullable(), areaHistory: z.array(areaRevisionSchema).min(2).max(100).optional(), soil: z.literal('unknown'), water: z.literal('unknown'),
+  areaM2: z.number().positive().max(1e9).nullable(), areaHistory: z.array(areaRevisionSchema).min(2).max(100).optional(), inactiveSince: calendarDateSchema.optional(), soil: z.literal('unknown'), water: z.literal('unknown'),
 }).strict();
 export type PlotData = z.infer<typeof plotSchema>;
 export const soilTypes = ['unknown', 'sandy', 'clay', 'silty', 'loam', 'other'] as const;
@@ -47,9 +47,9 @@ export const waterObservationSchema = z.object({
 export type WaterObservationData = z.infer<typeof waterObservationSchema>;
 export const soilTestSchema = z.object({
   kind: z.literal('soilTest'), farmId: uuid, plotId: uuid, observedDate: calendarDateSchema,
-  ph: z.number().min(0).max(14), reportReference: z.string().trim().max(200),
+  ph: z.number().min(0).max(14).nullable(), reportReference: z.string().trim().max(200), reportValues: z.string().trim().max(1000).optional(),
   source: z.literal('user_entered_report'),
-}).strict();
+}).strict().refine(v=>v.ph!==null || !!v.reportValues?.trim(), 'SOIL_RESULT_REQUIRED');
 export type SoilTestData = z.infer<typeof soilTestSchema>;
 export const leaseCostSchema = z.object({
   amountMinor:z.number().int().min(0).max(999999999999), amountText:z.string().regex(/^\d{1,10}(\.\d{1,2})?$/),currency:z.literal('KES'),

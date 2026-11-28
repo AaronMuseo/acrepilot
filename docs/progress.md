@@ -395,3 +395,58 @@ Remaining P2 machinery/labour/infrastructure, land lifecycle and full usage/expe
 - [x] Browser component preview (fake repository): empty Home, saved upcoming lease, Home reminder, navigation from another selected plot back to reminder plot, light/dark phone-width layout inspected. Evidence .local/lease-reminders-ui.jpg. Native foreground/keyboard/device persistence checks remain pending.
 - [ ] Phone full reload, Home reminders and correct plot navigation; foreground across date change.
 - [ ] Scheduled phone notifications/preferences and harvest-beyond-lease acknowledgement remain pending; full lease-reminder requirement is not marked complete. Land split/merge/sale/inactive, maps, remaining fields/costs and P3–P8 remain open. Sign-in deferred and R01–R16 preserved. No credentials/verified external data needed for this derived in-app list.
+
+## Plot inactivation in progress — 2026-11-28
+- [x] Added dated inactive status, preserved plot records and excluded inactive plot area from current capacity checks. Typecheck and 66 tests passed before final small legacy and selection fixes.
+- [ ] Rendered UI verification and iPhone Expo Go reload, date picker, cancel/save, plot switching and offline sync remain pending. Preview browser could not reach the local preview server.
+- [ ] Complete lifecycle integration, including lease reminders, reactivation/correction, partial sale, split/merge, recommendations and future task generation. Sign-in remains deferred; R01–R16 remain in scope.
+
+## Expo SDK 58 — 2026-11-28
+- [x] Upgraded Expo and its compatible dependencies to SDK 58 (Expo 58.1.0); TypeScript and iOS bundle export pass. Expo dependency check used its offline bundled map.
+- [ ] Full Expo Go reload and iPhone runtime verification pending, including dated plot inactivation UI. Fixture API must be restarted with updated code; verify LAN address.
+
+- [x] Aaron reported the Expo Go plot-inactivation phone flow works on 2026-11-28. Offline restart/reconnect still needs a separate device check.
+- [x] Focused integration checks pass for legacy reserved plots, future-date rejection, synced inactive dates and server rejection of silent reactivation.
+- [ ] Inactive plot lease reminders still appear; fix and inspect Home UI before considering lifecycle integration complete.
+
+## Inactive plot reminders — 2026-11-28
+- [x] Lease reminders exclude plots inactive on or before today; active plots and prior calendar dates still show eligible reminders. Typecheck and three reminder tests pass.
+- [x] Browser component preview with fake records: saved a lease, observed its Home reminder, opened its plot, marked it inactive and observed the Home empty state. Inspected rendered Home at narrow browser width.
+- [ ] Full Expo Go close/reopen and iPhone verification of the reminder transition and offline sync remain pending. Recommendations, future tasks and the rest of land lifecycle remain open; sign-in stays deferred.
+
+## Partial plot sale entry — 2026-11-28
+- [x] Plot area revisions accept Partial sale, require a smaller known remaining area, preserve prior measurements and sync through existing outbox. Farm area remains separately editable; this does not yet implement an atomic whole-holding sale.
+- [x] Typecheck and focused API/sync test pass. Browser component preview: selected Partial sale, entered remaining area, saved, observed updated measured total and both history values.
+- [ ] Full Expo Go reload, iPhone keyboard/scroll/date, offline restart/reconnect and server refresh required. Atomic farm/plot sale, split/merge, future task/recommendation exclusions remain open. Sign-in deferred.
+
+- [ ] Aaron reports the radio option below Reduction has no visible label on iPhone. Expected label: Partial sale. Reproduce after full Expo Go close/reopen and Metro restart with cleared cache; browser preview displayed it, which does not establish the phone result. Do not mark this resolved until Aaron confirms.
+
+- [x] Aaron confirmed the previously missing Partial sale label appeared after a full reload on iPhone (2026-11-28).
+
+## Soil test date selector — 2026-11-28
+- [x] Soil-test entry now uses the existing date picker, bounded by today. Typecheck passes. Browser preview: selected a past date, entered pH, saved and inspected the resulting record.
+- [ ] Verify the native iOS date picker, keyboard and save flow in Expo Go. Remaining lab fields and accepted land lifecycle work are still open; sign-in remains deferred.
+
+## Additional soil report values — 2026-11-28
+- [x] Optional free-text report values and units are retained with soil-test records; old reports and drafts remain readable. Values remain user-entered, unverified and uninterpreted. pH remains required.
+- [x] Typecheck and soil-report offline/sync integration test pass. Browser component preview: entered pH and phosphorus with units, saved, and observed the recorded value.
+- [ ] Full Expo Go close/reopen, iPhone keyboard/scroll and offline restart/reconnect checks; structured lab fields remain open. No external credentials needed; sign-in remains deferred.
+
+- [ ] Aaron reports the new soil report values field has an empty title on iPhone. Expected: Other report values (optional). Browser preview displayed the label; full Expo Go close/reopen and cache-cleared Metro reload requested. Await phone confirmation before marking resolved.
+
+- [x] Aaron confirmed the soil report values field label is visible after reloading (2026-11-28).
+
+## Date entry improvements — 2026-11-28
+- [x] Farm and plot area, soil observations and water observations use the existing date selector with today as maximum. Typecheck passes.
+- [x] Browser component preview: changed plot area date and cancelled; saved soil and water observations with chosen dates and inspected results. Farm area uses the same editor; native device behavior remains unverified.
+- [ ] iPhone date picker, cancel/save, keyboard and offline restart checks remain pending. Accepted land lifecycle and other requirements remain open; sign-in deferred.
+
+## Soil reports without pH — 2026-11-28
+- [x] Soil test reports can omit pH when another report value is supplied; empty reports are rejected locally and by the API. Existing pH-only records remain valid. Typecheck and focused sync tests pass.
+- [x] Browser preview: empty validation, entering another result without pH, saving and rendered record checked.
+- [ ] iPhone full Expo Go reload, keyboard and offline/reconnect acceptance. Real laboratory results remain unverified and require user-provided data. Structured soil fields, land lifecycle and other accepted scope remain open; sign-in deferred.
+
+## Land timeline validation — 2026-11-28
+- [x] Inactivation rejects dates before the latest dated area revision and simultaneous area changes; API and local paths share validation. Typecheck, OpenAPI generation and focused inactivation sync tests pass.
+- [x] Browser preview inspected and exercised successful inactivation. The new date-error presentation has not been exercised on a rendered device; iPhone full reload and error check remain pending.
+- [ ] Labour rates/capacity, machinery costs and remaining land lifecycle requirements remain open; sign-in deferred.

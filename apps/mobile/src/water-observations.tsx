@@ -5,6 +5,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { calendarDateSchema, waterSources, waterReliability, type WaterObservationData } from '../../../packages/contracts';
 import { todayInKenya } from '../../../packages/domain/land';
 import { useApp } from './app-state';
+import { DateField } from './date-field';
 import { makeControls } from './control-styles';
 
 type Draft = Pick<WaterObservationData, 'observedDate' | 'sourceKnowledge' | 'sources' | 'reliability' | 'shortageNotes' | 'sourceNotes'>;
@@ -27,8 +28,7 @@ export function WaterObservations({farmId, plotId, embedded=false}: {farmId: str
    {!open && button(text('addWaterObservation'),()=>setOpen(true),true)}
    {open && <View style={{gap:space.lg}}>
      <Text style={bodyStyle}>{text('waterHelp')}</Text>
-     <Text style={labelStyle}>{text('observationDate')}</Text>
-     <TextInput style={controls.input} accessibilityLabel={text('observationDate')} editable={!busy} value={draft.observedDate} onChangeText={observedDate=>update({observedDate})} placeholder="YYYY-MM-DD" maxLength={10}/>
+     <DateField label={text('observationDate')} value={draft.observedDate} onChange={observedDate=>update({observedDate})} maximum={todayInKenya()}/>
      <Text style={labelStyle}>{text('waterKnowledge')}</Text>
      {(['unknown','none','known'] as const).map(sourceKnowledge=><Pressable key={sourceKnowledge} accessibilityRole="radio" accessibilityState={{checked:draft.sourceKnowledge===sourceKnowledge,disabled:busy}} disabled={busy} onPress={()=>update({sourceKnowledge,sources:sourceKnowledge==='known'?draft.sources:[],reliability:'unknown'})} style={({pressed})=>[controls.choice,draft.sourceKnowledge===sourceKnowledge&&controls.selected,pressed&&controls.pressed]}><Text style={labelStyle}>{draft.sourceKnowledge===sourceKnowledge?'●  ':'○  '}{text(sourceKnowledge)}</Text></Pressable>)}
      {draft.sourceKnowledge==='known' && <View style={{gap:space.md}}><Text style={labelStyle}>{text('waterSourceLabel')}</Text>{waterSources.map(source=><Pressable key={source} accessibilityRole="checkbox" accessibilityState={{checked:draft.sources.includes(source),disabled:busy}} disabled={busy} onPress={()=>update({sources:draft.sources.includes(source)?draft.sources.filter(v=>v!==source):[...draft.sources,source]})} style={({pressed})=>[controls.choice,draft.sources.includes(source)&&controls.selected,pressed&&controls.pressed]}><Text style={labelStyle}>{draft.sources.includes(source)?'☑  ':'☐  '}{text(source)}</Text></Pressable>)}</View>}
